@@ -740,6 +740,7 @@ LogosFrame {
                                                 return manifestCell.rowDeleting ? "Deleting..."
                                                                                 : (rowItem.filename || "Untitled")
                                             }
+                                            textFormat: Text.PlainText
                                             color: rowItem && rowItem.status === "error" ? Theme.palette.error
                                                                                          : Theme.palette.text
                                             font.pixelSize: Theme.typography.primaryText
@@ -812,6 +813,7 @@ LogosFrame {
                                     anchors.fill: parent
                                     verticalAlignment: Text.AlignVCenter
                                     text: rowItem ? (rowItem.status ? "-" : (rowItem.mimetype || "")) : ""
+                                    textFormat: Text.PlainText
                                     color: Theme.palette.text
                                     font.pixelSize: Theme.typography.secondaryText
                                     elide: Text.ElideRight

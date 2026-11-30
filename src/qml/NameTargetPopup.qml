@@ -247,6 +247,7 @@ Popup {
                             LogosText {
                                 Layout.fillWidth: true
                                 text: datasetRow.modelData.filename || "Untitled"
+                                textFormat: Text.PlainText
                                 color: datasetRow.selectable ? Theme.palette.text : Theme.palette.textMuted
                                 font.pixelSize: Theme.typography.primaryText
                                 elide: Text.ElideRight
