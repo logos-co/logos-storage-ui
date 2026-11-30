@@ -162,24 +162,12 @@ LogosFrame {
 
     // A manifest is "downloaded" when a file with its name sits in the download
     // folder: the download button then has nothing left to do.
-    // { name: path }, without prototype: a peer picks the names looked up.
-    property var downloadedNames: Object.create(null)
-
     FolderListModel {
         id: downloadFolder
         folder: root.downloadFolderPath
         showDirs: false
         showHidden: false
         nameFilters: ["*"]
-        onCountChanged: root.rebuildDownloaded()
-        onFolderChanged: root.rebuildDownloaded()
-    }
-
-    function rebuildDownloaded() {
-        var names = Object.create(null)
-        for (var i = 0; i < downloadFolder.count; i++)
-            names[downloadFolder.get(i, "fileName")] = downloadFolder.get(i, "filePath")
-        root.downloadedNames = names
     }
 
     // The filename comes from the sharer: drop the folders and the leading dots.
@@ -187,15 +175,38 @@ LogosFrame {
         return (item.filename || "").split(/[\/\\]/).pop().replace(/^\.+/, "") || item.cid || "download"
     }
 
+    // On Windows and macOS, Book.pdf and book.pdf are the same file.
+    function isSameFile(a, b) {
+        const ignoreCase = Qt.platform.os === "windows" || Qt.platform.os === "osx"
+        return ignoreCase ? a.toLowerCase() === b.toLowerCase() : a === b
+    }
+
+    // The path of the file in the download folder, or "" when there is none.
+    function downloadedPath(name) {
+        for (var i = 0; i < downloadFolder.count; i++) {
+            if (root.isSameFile(downloadFolder.get(i, "fileName"), name)) {
+                return downloadFolder.get(i, "filePath")
+            }
+        }
+        return ""
+    }
+
+    function localNameOf(cid) {
+        const manifest = root.manifests.find(m => m.cid === cid)
+        return manifest ? root.localName(manifest) : ""
+    }
+
     function isDownloaded(item) {
-        return !!item && !!root.downloadedNames[root.localName(item)]
+        return !!item && root.downloadedPath(root.localName(item)).length > 0
     }
 
     function canDelete(cid) {
         const isDeleting = !!root.deleting[cid]
-        const isDownloadingCid = root.downloadingCid === cid
+        // The delete would remove the file the download writes.
+        const isDownloadingFile = root.downloadingCid.length > 0
+                                && root.isSameFile(root.localNameOf(cid), root.localNameOf(root.downloadingCid))
         const isPublishing = root.isPublishingTo(cid)
-        return root.running && !isDeleting && !isDownloadingCid && !isPublishing
+        return root.running && !isDeleting && !isDownloadingFile && !isPublishing
     }
 
     function canDownload(cid) {
@@ -453,11 +464,7 @@ LogosFrame {
 
             // Runs before the list is refreshed: the manifest still gives the filename.
             function onRemoveCompleted(cid) {
-                const manifest = root.manifests.find(m => m.cid === cid)
-                if (!manifest) {
-                    return
-                }
-                const filePath = root.downloadedNames[root.localName(manifest)]
+                const filePath = root.downloadedPath(root.localNameOf(cid))
                 if (filePath) {
                     root.backend.deleteFile(filePath)
                 }
@@ -522,7 +529,6 @@ LogosFrame {
             function onDownloadCompleted(cid) {
                 root.isDownloading = false
                 root.downloadingCid = ""
-                root.rebuildDownloaded()
             }
 
             function onDownloadCancelled(cid) {
@@ -926,7 +932,7 @@ LogosFrame {
                                                 }
                                                 overwritePopup.cid = rowItem.cid
                                                 overwritePopup.filename = name
-                                                overwritePopup.filePath = root.downloadedNames[name]
+                                                overwritePopup.filePath = root.downloadedPath(name)
                                                 overwritePopup.datasetSize = size
                                                 overwritePopup.isPrivate = isPrivate
                                                 overwritePopup.open()
@@ -974,7 +980,7 @@ LogosFrame {
                                                     const name = root.localName(rowItem)
                                                     deletePopup.cid = rowItem.cid
                                                     deletePopup.filename = name
-                                                    deletePopup.filePath = root.downloadedNames[name] || ""
+                                                    deletePopup.filePath = root.downloadedPath(name)
                                                     deletePopup.open()
                                                 }
                                             }

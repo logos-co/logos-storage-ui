@@ -53,8 +53,9 @@ sections:
       Instead we put a file on disk and later hand its path straight to the QML `FileDialog`
     steps:
       - title: "Write the upload sample"
-        run: 'printf "hello from the storage UI doctest\n" > /tmp/storage-ui-upload.txt'
-        check_file: "/tmp/storage-ui-upload.txt"
+        # A "#" must be encoded in the download URL.
+        run: 'printf "hello from the storage UI doctest\n" > "/tmp/storage-ui#upload.txt"'
+        check_file: "/tmp/storage-ui#upload.txt"
 
       - title: "Write a Logos package sample"
         run: 'printf "not a real package, only the extension matters\n" > /tmp/storage-ui-package.lgx'
@@ -77,7 +78,7 @@ sections:
           rm -rf "$HOME/.logos_storage/data"
           rm -rf "$base"
           mkdir -p "$base/doctest"
-          rm -f "$HOME/storage-ui-upload.txt"
+          rm -f "$HOME/storage-ui#upload.txt"
           echo "state reset"
 
       - title: "Launch the app"
@@ -136,7 +137,7 @@ sections:
               find_by: "objectName"
               find_value: "uploadDialog"
               property: "selectedFile"
-              value: "file:///tmp/storage-ui-upload.txt"
+              value: "file:///tmp/storage-ui%23upload.txt"
 
             - name: "Fire the dialog's accepted signal"
               action: call_method
@@ -146,7 +147,7 @@ sections:
 
             - name: "The upload completes and the file joins the manifest list"
               action: wait_for
-              texts: ["storage-ui-upload.txt"]
+              texts: ["storage-ui#upload.txt"]
               timeout: 5000
               screenshot: "storage-ui-uploaded.png"
               text: |
@@ -188,11 +189,109 @@ sections:
               property: "isPrivate"
               value: false
 
-            - name: "Delete the manifest"
+            - name: "Ask to delete the manifest"
               action: call_method
               find_by: "objectName"
               find_value: "deleteButton"
               method: "clicked"
+
+            - name: "The delete popup opens"
+              action: expect_property
+              find_value: "deletePopup"
+              property: "visible"
+              value: true
+
+            - name: "Only the manifest would be deleted"
+              action: expect_property
+              find_value: "deletePopup"
+              property: "title"
+              value: "Delete the manifest"
+              text: |
+                No file with this name is in the download folder.
+
+            - name: "Cancel the delete"
+              action: call_method
+              find_by: "objectName"
+              find_value: "deletePopupCancelButton"
+              method: "clicked"
+
+            - name: "Wait for a delete that must not start"
+              action: sleep
+              ms: 1000
+
+            - name: "The delete did not start"
+              # Off while a delete runs.
+              action: expect_property
+              find_value: "deleteButton"
+              property: "enabled"
+              value: true
+
+            - name: "Download the file"
+              action: call_method
+              find_by: "objectName"
+              find_value: "downloadButton"
+              method: "clicked"
+
+            - name: "Wait for the download"
+              # The upload widget shows "100%" and "Complete" too: no text to wait for.
+              action: sleep
+              ms: 3000
+
+            - name: "The download completes"
+              action: expect_property
+              find_value: "downloadWidget"
+              property: "isDone"
+              value: true
+
+            - name: "Reset the download widget"
+              action: call_method
+              find_by: "objectName"
+              find_value: "downloadWidget"
+              method: "reset"
+
+            - name: "Download the file again"
+              action: call_method
+              find_by: "objectName"
+              find_value: "downloadButton"
+              method: "clicked"
+
+            - name: "The app asks before it overwrites the file"
+              action: expect_property
+              find_value: "overwritePopup"
+              property: "visible"
+              value: true
+              screenshot: "storage-ui-overwrite.png"
+              text: |
+                The first download put the file in the download folder.
+
+            - name: "Accept the overwrite"
+              action: call_method
+              find_by: "objectName"
+              find_value: "overwritePopupConfirmButton"
+              method: "clicked"
+
+            - name: "Wait for the second download"
+              action: sleep
+              ms: 3000
+
+            - name: "The second download completes"
+              action: expect_property
+              find_value: "downloadWidget"
+              property: "isDone"
+              value: true
+
+            - name: "Ask to delete the file"
+              action: call_method
+              find_by: "objectName"
+              find_value: "deleteButton"
+              method: "clicked"
+
+            - name: "The file would be deleted too"
+              action: expect_property
+              find_value: "deletePopup"
+              property: "title"
+              value: "Delete the file"
+              screenshot: "storage-ui-delete-file.png"
 
             - name: "Confirm the delete"
               action: call_method
@@ -302,6 +401,12 @@ sections:
               action: wait_for
               texts: ["Stopped"]
               timeout: 30000
+
+      - title: "The delete removed the file from the download folder"
+        run: |
+          set -e
+          test ! -e "$HOME/storage-ui#upload.txt"
+          echo "delete OK: the file left the download folder"
 
       - title: "The guided run wrote the default configuration"
         run: |
