@@ -139,6 +139,7 @@ Item {
                             text: rowItem && !rowItem.publishing
                                   ? rowItem.label + " points to " + (rowItem.filename || rowItem.cid) : ""
                             visible: targetHover.hovered && text.length > 0
+                            Component.onCompleted: labelItem.textFormat = Text.PlainText
                         }
 
                         Column {
@@ -151,6 +152,7 @@ Item {
                                 width: parent.width
                                 text: !rowItem ? "" : rowItem.publishing ? "Publishing..."
                                                                          : rowItem.inNode ? rowItem.filename : "Not in this node"
+                                textFormat: Text.PlainText
                                 color: rowItem && !rowItem.publishing && rowItem.inNode ? Theme.palette.text
                                                                                         : Theme.palette.textSecondary
                                 font.pixelSize: Theme.typography.primaryText

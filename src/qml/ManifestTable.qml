@@ -24,6 +24,8 @@ LogosFrame {
     property string downloadingCid: ""
     property string downloadFolderPath: ""
     property var deleting: ({})
+    // { cid: path }, kept until the node confirms the delete.
+    property var filesToDelete: ({})
     // Cids whose download goes over Mix, not advertised. Every other one is direct.
     property var privateDownloads: ({})
 
@@ -423,7 +425,10 @@ LogosFrame {
         message: filePath.length > 0 ? fileMessage : manifestMessage
         confirmText: "Delete"
         canConfirm: root.canDelete(deletePopup.cid)
-        onConfirmed: root.backend.remove(deletePopup.cid)
+        onConfirmed: {
+            root.filesToDelete[deletePopup.cid] = deletePopup.filePath
+            root.backend.remove(deletePopup.cid)
+        }
     }
 
     ConfirmPopup {
@@ -468,9 +473,9 @@ LogosFrame {
                 }
             }
 
-            // Runs before the list is refreshed: the manifest still gives the filename.
             function onRemoveCompleted(cid) {
-                const filePath = root.downloadedPath(root.localNameOf(cid))
+                const filePath = root.filesToDelete[cid]
+                delete root.filesToDelete[cid]
                 if (filePath) {
                     root.backend.deleteFile(filePath)
                 }
@@ -478,6 +483,7 @@ LogosFrame {
 
             function onRemoveFailed(cid, error) {
                 root.unmarkDeleting(cid)
+                delete root.filesToDelete[cid]
             }
 
             function onManifestFetchStarted(cid, isPrivate) {
@@ -740,6 +746,7 @@ LogosFrame {
                                                 return manifestCell.rowDeleting ? "Deleting..."
                                                                                 : (rowItem.filename || "Untitled")
                                             }
+                                            textFormat: Text.PlainText
                                             color: rowItem && rowItem.status === "error" ? Theme.palette.error
                                                                                          : Theme.palette.text
                                             font.pixelSize: Theme.typography.primaryText
@@ -812,6 +819,7 @@ LogosFrame {
                                     anchors.fill: parent
                                     verticalAlignment: Text.AlignVCenter
                                     text: rowItem ? (rowItem.status ? "-" : (rowItem.mimetype || "")) : ""
+                                    textFormat: Text.PlainText
                                     color: Theme.palette.text
                                     font.pixelSize: Theme.typography.secondaryText
                                     elide: Text.ElideRight

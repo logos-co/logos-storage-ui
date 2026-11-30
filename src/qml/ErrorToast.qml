@@ -119,6 +119,7 @@ LogosFrame {
         LogosText {
             id: messageText
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             color: Theme.palette.text
             font.pixelSize: Theme.typography.primaryText
             wrapMode: Text.WordWrap

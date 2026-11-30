@@ -53,6 +53,7 @@ Popup {
             LogosText {
                 Layout.fillWidth: true
                 text: root.filename
+                textFormat: Text.PlainText
                 font.pixelSize: Theme.typography.secondaryText
                 color: Theme.palette.textSecondary
                 elide: Text.ElideMiddle
@@ -82,6 +83,7 @@ Popup {
                 Layout.fillWidth: true
                 visible: root.filePath.length > 0
                 text: root.filePath
+                textFormat: Text.PlainText
                 font.pixelSize: Theme.typography.secondaryText
                 color: Theme.palette.text
                 wrapMode: Text.WrapAnywhere

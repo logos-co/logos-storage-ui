@@ -136,6 +136,7 @@ LogosFrame {
 
             LogosText {
                 text: root.downloadFilename
+                textFormat: Text.PlainText
                 font.pixelSize: Theme.typography.secondaryText
                 color: Theme.palette.textMuted
                 elide: Text.ElideRight
