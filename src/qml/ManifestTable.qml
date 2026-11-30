@@ -210,7 +210,9 @@ LogosFrame {
     }
 
     function canDownload(cid) {
-        return root.running && !root.isDownloading && !root.deleting[cid]
+        const isDeletingFile = Object.keys(root.deleting).some(
+                                 other => root.isSameFile(root.localNameOf(other), root.localNameOf(cid)))
+        return root.running && !root.isDownloading && !isDeletingFile
     }
 
     function startDownload(cid, name, size, isPrivate) {

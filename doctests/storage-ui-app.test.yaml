@@ -219,6 +219,12 @@ sections:
               action: sleep
               ms: 1000
 
+            - name: "The delete popup is closed"
+              action: expect_property
+              find_value: "deletePopup"
+              property: "visible"
+              value: false
+
             - name: "The delete did not start"
               # Off while a delete runs.
               action: expect_property
