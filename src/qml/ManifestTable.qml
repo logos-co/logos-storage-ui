@@ -166,27 +166,66 @@ LogosFrame {
 
     // A manifest is "downloaded" when a file with its name sits in the download
     // folder: the download button then has nothing left to do.
-    property var downloadedNames: ({})
-
     FolderListModel {
         id: downloadFolder
         folder: root.downloadFolderPath
         showDirs: false
         showHidden: false
         nameFilters: ["*"]
-        onCountChanged: root.rebuildDownloaded()
-        onFolderChanged: root.rebuildDownloaded()
     }
 
-    function rebuildDownloaded() {
-        var names = {}
-        for (var i = 0; i < downloadFolder.count; i++)
-            names[downloadFolder.get(i, "fileName")] = true
-        root.downloadedNames = names
+    // The filename comes from the sharer: drop the folders and the leading dots.
+    function localName(item) {
+        return (item.filename || "").split(/[\/\\]/).pop().replace(/^\.+/, "") || item.cid || "download"
+    }
+
+    // On Windows and macOS, Book.pdf and book.pdf are the same file.
+    function isSameFile(a, b) {
+        const ignoreCase = Qt.platform.os === "windows" || Qt.platform.os === "osx"
+        return ignoreCase ? a.toLowerCase() === b.toLowerCase() : a === b
+    }
+
+    // The path of the file in the download folder, or "" when there is none.
+    function downloadedPath(name) {
+        for (var i = 0; i < downloadFolder.count; i++) {
+            if (root.isSameFile(downloadFolder.get(i, "fileName"), name)) {
+                return downloadFolder.get(i, "filePath")
+            }
+        }
+        return ""
+    }
+
+    function localNameOf(cid) {
+        const manifest = root.manifests.find(m => m.cid === cid)
+        return manifest ? root.localName(manifest) : ""
     }
 
     function isDownloaded(item) {
-        return !!(item && item.filename && root.downloadedNames[item.filename])
+        return !!item && root.downloadedPath(root.localName(item)).length > 0
+    }
+
+    function canDelete(cid) {
+        const isDeleting = !!root.deleting[cid]
+        // The delete would remove the file the download writes.
+        const isDownloadingFile = root.downloadingCid.length > 0
+                                && root.isSameFile(root.localNameOf(cid), root.localNameOf(root.downloadingCid))
+        const isPublishing = root.isPublishingTo(cid)
+        return root.running && !isDeleting && !isDownloadingFile && !isPublishing
+    }
+
+    function canDownload(cid) {
+        const isDeletingFile = Object.keys(root.deleting).some(
+                                 other => root.isSameFile(root.localNameOf(other), root.localNameOf(cid)))
+        return root.running && !root.isDownloading && !isDeletingFile
+    }
+
+    function startDownload(cid, name, size, isPrivate) {
+        // In a URL, # ? and % have a special meaning: encode the name.
+        // Example: report#2.pdf gives file:///home/me/report%232.pdf.
+        const dest = root.downloadFolderPath.replace(/\/$/, "") + "/" + encodeURIComponent(name)
+        // The download widget shows "Looking for peers...".
+        root.downloadRequested()
+        root.backend.downloadFile(cid, dest, size, isPrivate)
     }
 
     // Without Mix the choice is kept but not applied.
@@ -371,6 +410,38 @@ LogosFrame {
         publishingLabels: root.publishingLabels
     }
 
+    ConfirmPopup {
+        id: deletePopup
+        objectName: "deletePopup"
+
+        property string cid: ""
+
+        readonly property string fileMessage: "The node deletes this file and stops sharing it. This can't be undone:"
+        readonly property string manifestMessage: "The node deletes this manifest, and its data if it has any."
+
+        title: filePath.length > 0 ? "Delete the file" : "Delete the manifest"
+        message: filePath.length > 0 ? fileMessage : manifestMessage
+        confirmText: "Delete"
+        canConfirm: root.canDelete(deletePopup.cid)
+        onConfirmed: root.backend.remove(deletePopup.cid)
+    }
+
+    ConfirmPopup {
+        id: overwritePopup
+        objectName: "overwritePopup"
+
+        property string cid: ""
+        property real datasetSize: 0
+        property bool isPrivate: false
+
+        title: "Overwrite the file"
+        message: "The download overwrites this file. This can't be undone:"
+        confirmText: "Overwrite"
+        canConfirm: root.canDownload(overwritePopup.cid)
+        onConfirmed: root.startDownload(overwritePopup.cid, overwritePopup.filename,
+                                        overwritePopup.datasetSize, overwritePopup.isPrivate)
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: Theme.spacing.small
@@ -394,6 +465,14 @@ LogosFrame {
                 }
                 if (root.privateDownloads[cid]) {
                     root.togglePrivateDownload(cid)
+                }
+            }
+
+            // Runs before the list is refreshed: the manifest still gives the filename.
+            function onRemoveCompleted(cid) {
+                const filePath = root.downloadedPath(root.localNameOf(cid))
+                if (filePath) {
+                    root.backend.deleteFile(filePath)
                 }
             }
 
@@ -456,7 +535,6 @@ LogosFrame {
             function onDownloadCompleted(cid) {
                 root.isDownloading = false
                 root.downloadingCid = ""
-                root.rebuildDownloaded()
             }
 
             function onDownloadCancelled(cid) {
@@ -836,16 +914,12 @@ LogosFrame {
                                             objectName: "downloadButton"
                                             visible: !actionsCell.rowDownloading
                                             iconSource: Qt.resolvedUrl("assets/download-2-fill.svg")
-                                            // Orange once a copy sits in the
-                                            // download folder. Still clickable:
-                                            // downloading again is legitimate.
                                             iconColor: actionsRow.rowDownloaded ? Theme.palette.accentOrange
                                                                                 : Theme.palette.textTertiary
                                             background: IconButtonBackground {
                                                 highlighted: actionsRow.rowDownloaded
                                             }
-                                            enabled: root.running && !root.isDownloading
-                                                     && !actionsCell.rowDeleting
+                                            enabled: !!rowItem && root.canDownload(rowItem.cid)
 
                                             LogosToolTip {
                                                 text: actionsRow.rowDownloaded
@@ -855,15 +929,19 @@ LogosFrame {
                                             }
 
                                             onClicked: {
-                                                const dest = root.downloadFolderPath.replace(/\/$/, "") + "/" + (rowItem.filename || rowItem.cid || "download")
-                                                root.downloadRequested()
-                                                root.backend.downloadFile(
-                                                            rowItem.cid,
-                                                            dest,
-                                                            parseInt(
-                                                                rowItem.datasetSize)
-                                                            || 0,
-                                                            root.isPrivateDownload(rowItem))
+                                                const name = root.localName(rowItem)
+                                                const size = parseInt(rowItem.datasetSize) || 0
+                                                const isPrivate = root.isPrivateDownload(rowItem)
+                                                if (!root.isDownloaded(rowItem)) {
+                                                    root.startDownload(rowItem.cid, name, size, isPrivate)
+                                                    return
+                                                }
+                                                overwritePopup.cid = rowItem.cid
+                                                overwritePopup.filename = name
+                                                overwritePopup.filePath = root.downloadedPath(name)
+                                                overwritePopup.datasetSize = size
+                                                overwritePopup.isPrivate = isPrivate
+                                                overwritePopup.open()
                                             }
                                         }
 
@@ -899,15 +977,17 @@ LogosFrame {
 
                                         LogosIconButton {
                                             objectName: "deleteButton"
-                                            // Installed modules may still need the package.
                                             visible: !root.isLgx(rowItem)
                                             iconSource: Qt.resolvedUrl("assets/delete-bin-2-line.svg")
                                             background: IconButtonBackground {}
-                                            enabled: root.running && !actionsCell.rowDeleting
-                                                     && !actionsCell.rowDownloading && !root.isPublishingTo(rowItem.cid)
+                                            enabled: !!rowItem && root.canDelete(rowItem.cid)
                                             onClicked: {
                                                 if (rowItem.cid.length > 0) {
-                                                    root.backend.remove(rowItem.cid)
+                                                    const name = root.localName(rowItem)
+                                                    deletePopup.cid = rowItem.cid
+                                                    deletePopup.filename = name
+                                                    deletePopup.filePath = root.downloadedPath(name)
+                                                    deletePopup.open()
                                                 }
                                             }
                                         }
