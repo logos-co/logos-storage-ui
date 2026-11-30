@@ -194,6 +194,12 @@ sections:
               find_value: "deleteButton"
               method: "clicked"
 
+            - name: "Confirm the delete"
+              action: call_method
+              find_by: "objectName"
+              find_value: "deletePopupConfirmButton"
+              method: "clicked"
+
             - name: "The storage frees up"
               action: wait_for
               texts: ["0 B Utilized"]

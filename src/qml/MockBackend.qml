@@ -37,6 +37,7 @@ QtObject {
     signal manifestFetchStarted(string cid, bool isPrivate)
     signal manifestFetchFailed(string cid, string error)
     signal removeStarted(string cid)
+    signal removeCompleted(string cid)
     signal removeFailed(string cid, string error)
     signal namePublishStarted(string label, string cid)
     signal namePublished(string label, string cid, string nameKey)
@@ -72,6 +73,7 @@ QtObject {
     function remove(cid) {
         removeStarted(cid)
     }
+    function deleteFile(filePath) {}
     function publishName(label, cid) {
         namePublishStarted(label, cid)
         namePublished(label, cid, "zMockNameKey" + label)

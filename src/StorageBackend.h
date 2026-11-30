@@ -72,6 +72,9 @@ class StorageBackend : public StorageBackendSimpleSource, public LogosUiPluginCo
     void exists(QString cid) override;
     void remove(QString cid) override;
 
+    // Delete a file of the download folder
+    void deleteFile(QString filePath) override;
+
     // Fetch a cid in background
     void fetch(QString cid) override;
 

@@ -297,6 +297,7 @@ void StorageBackend::init(QString configJson) {
                 reportError("Failed to remove " + cid + ": " + message);
             } else {
                 debug("Cid " + cid + " removed from local storage.");
+                emit removeCompleted(cid);
                 QMetaObject::invokeMethod(this, &StorageBackend::refreshSpace, Qt::QueuedConnection);
                 QMetaObject::invokeMethod(this, &StorageBackend::downloadManifests, Qt::QueuedConnection);
             }
@@ -597,6 +598,14 @@ void StorageBackend::exists(QString cid) {
     }
 
     debug("Does " + cid + " exists ? " + QVariant(result.getValue<bool>()).toString());
+}
+
+void StorageBackend::deleteFile(QString filePath) {
+    qDebug() << "StorageBackend::deleteFile called with filePath=" << filePath;
+
+    if (QFile::exists(filePath) && !QFile::remove(filePath)) {
+        reportError("The file could not be deleted: " + filePath);
+    }
 }
 
 void StorageBackend::remove(QString cid) {

@@ -33,10 +33,15 @@ Once the metadata is downloaded, you will see an entry appearing in the `Manifes
 next to the entry and a file selector will open, allowing you to choose where to save the file. Once you select a location, the file will be downloaded.
 The download progress widget will show progress in real-time.
 
+If a file with the same name is in your download folder, the app asks you to confirm before it overwrites the file.
+
 ## Deleting Files
 
 To stop sharing a file, you can click on the trash bin icon close to the manifest entry corresponding to the file you want to stop sharing. This will delete
 the file from the node and interrupt its sharing.
+
+If a file with the same name is in your download folder, the app deletes it too, even if you put it there yourself. The app asks you to confirm
+first and shows the path of the file.
 
 ## Troubleshooting
 

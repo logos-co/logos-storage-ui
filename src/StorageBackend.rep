@@ -39,6 +39,7 @@ class StorageBackend
     SLOT(void downloadManifests())
     SLOT(void exists(QString cid))
     SLOT(void remove(QString cid))
+    SLOT(void deleteFile(QString filePath))
     SLOT(void fetch(QString cid))
 
     // Names
@@ -99,6 +100,7 @@ class StorageBackend
 
     // Remove
     SIGNAL(removeStarted(QString cid))
+    SIGNAL(removeCompleted(QString cid))
     SIGNAL(removeFailed(QString cid, QString error))
 
     // Names
