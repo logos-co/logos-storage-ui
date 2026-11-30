@@ -655,7 +655,7 @@ void StorageBackend::publishName(QString label, QString cid) {
 void StorageBackend::unpublishName(QString label) {
     qDebug() << "StorageBackend::unpublishName called with label=" << label;
 
-    LogosResult result = m_logos->storage_module.nameUnpublish(label);
+    LogosResult result = m_logos->storage_module.nameStopPublishing(label);
     if (!result.success) {
         reportError("Failed to unpublish the name " + label + ": " + result.getError());
         return;

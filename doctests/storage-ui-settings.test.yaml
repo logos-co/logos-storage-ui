@@ -71,7 +71,7 @@ sections:
 
           cat > "$base/doctest/config.json" <<'EOF'
           {
-            "config-version": 5,
+            "config-version": 6,
             "data-dir": "/tmp/storage-ui-settings-data",
             "log-level": "info",
             "listen-port": 8500,
@@ -341,7 +341,7 @@ sections:
           cfg="$base/doctest/config.json"
 
           test "$(jq -r '."data-dir"' "$cfg")" = "/tmp/storage-ui-settings-data"
-          test "$(jq '."config-version"' "$cfg")" = "5"
+          test "$(jq '."config-version"' "$cfg")" = "6"
           test "$(jq '."mix-enabled"' "$cfg")" = "true"
 
           echo "OK: data-dir, config-version and mix-enabled are intact"

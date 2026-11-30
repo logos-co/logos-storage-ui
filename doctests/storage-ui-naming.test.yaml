@@ -60,7 +60,7 @@ sections:
         check_file: "lgpm/bin/lgpm"
 
       - title: "Build the storage module for node B"
-        run: "nix build 'github:logos-co/logos-storage-module?ref=refs/tags/v3.1.0-rc1#lgx' -o storage-lgx"
+        run: "nix build 'github:logos-co/logos-storage-module?ref=refs/tags/v3.1.0-rc2#lgx' -o storage-lgx"
         check_file: "storage-lgx"
 
       - title: "Install the module for node B"
@@ -85,7 +85,7 @@ sections:
           mkdir -p "$(pwd)/storage-data/node-b" home-b session-b/data/storage_module/doctest
           cat > session-b/data/storage_module/doctest/config.json <<EOF
           {
-              "config-version": 5,
+              "config-version": 6,
               "log-level": "DEBUG",
               "data-dir": "$(pwd)/storage-data/node-b",
               "log-file": "$(pwd)/storage-data/node-b/storage.log",
@@ -150,7 +150,7 @@ sections:
           mkdir -p "$base/doctest"
           cat > "$base/doctest/config.json" <<EOF
           {
-            "config-version": 5,
+            "config-version": 6,
             "data-dir": "/tmp/storage-ui-naming-data",
             "log-level": "info",
             "listen-port": 8500,
@@ -616,7 +616,7 @@ sections:
           mkdir -p "$base/doctest"
           cat > "$base/doctest/config.json" <<EOF
           {
-            "config-version": 5,
+            "config-version": 6,
             "data-dir": "/tmp/storage-ui-naming-data-2",
             "log-level": "info",
             "listen-port": 8500,

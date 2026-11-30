@@ -422,7 +422,7 @@ sections:
           echo "config written by onboarding:"
           jq . "$cfg"
 
-          test "$(jq '."config-version"' "$cfg")" = "5"
+          test "$(jq '."config-version"' "$cfg")" = "6"
           test "$(jq '."listen-port"' "$cfg")" = "8500"
 
           # The default data dir is in the module's folder.
@@ -807,7 +807,7 @@ sections:
           mkdir -p "$base/doctest"
           cat > "$base/doctest/config.json" <<'EOF'
           {
-            "config-version": 5,
+            "config-version": 6,
             "data-dir": "/tmp/storage-ui-nomix-data",
             "log-level": "info",
             "listen-port": 8500,
@@ -960,7 +960,7 @@ sections:
           mkdir -p "$base/doctest"
           cat > "$base/doctest/config.json" <<'EOF'
           {
-            "config-version": 5,
+            "config-version": 6,
             "data-dir": "/tmp/storage-ui-cancel-data",
             "log-level": "info",
             "listen-port": 8500,
