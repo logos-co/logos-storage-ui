@@ -142,7 +142,7 @@ sections:
 
           test "$(jq 'has("bootstrap-node")' "$cfg")" = "false"
           test "$(jq -r '.network' "$cfg")" = "logos.test"
-          test "$(jq '."config-version"' "$cfg")" = "5"
+          test "$(jq '."config-version"' "$cfg")" = "6"
 
           echo "refresh OK: retired bootstrap-node removed, default network added, config-version stamped"
 
@@ -281,7 +281,7 @@ sections:
           test "$after" = "$before"
           test "$(jq -r '.network' "$cfg")" = "logos.test"
           test "$(jq 'has("bootstrap-node")' "$cfg")" = "false"
-          test "$(jq '."config-version"' "$cfg")" = "5"
+          test "$(jq '."config-version"' "$cfg")" = "6"
 
           echo "idempotent OK: config unchanged on restart"
 
@@ -328,7 +328,7 @@ sections:
           jq . "$cfg"
 
           test "$(jq -r '."data-dir"' "$cfg")" = "$base/doctest/data"
-          test "$(jq '."config-version"' "$cfg")" = "5"
+          test "$(jq '."config-version"' "$cfg")" = "6"
 
           echo "defaults OK: data-dir filled in, config versioned"
 
