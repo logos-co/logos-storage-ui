@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Logos.Theme
 import Logos.Controls
+import Logos.Layouts
 import "Utils.js" as Utils
 
 LogosFrame {
@@ -60,11 +61,17 @@ LogosFrame {
         anchors.bottom: bottomTitle.top
         spacing: Theme.spacing.medium
 
-        RowLayout {
+        LogosItemLayout {
+            id: diskHeader
+
+            Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
+            minimumContentWidth: 150
 
             ColumnLayout {
-                Layout.alignment: Qt.AlignTop
+                id: titleBlock
+
+                Layout.maximumWidth: Number.POSITIVE_INFINITY
 
                 LogosText {
                     text: "Logos Storage"
@@ -75,43 +82,49 @@ LogosFrame {
                 VaultText {}
             }
 
-            Item {
-                Layout.fillWidth: true
-            }
+            meta: Item {
+                implicitWidth: spaceBlock.implicitWidth
+                implicitHeight: diskHeader.wrapped ? spaceBlock.implicitHeight
+                                                     : Math.max(spaceBlock.implicitHeight, titleBlock.implicitHeight)
 
-            ColumnLayout {
-                Layout.alignment: Qt.AlignTop
+                ColumnLayout {
+                    id: spaceBlock
 
-                RowLayout {
-                    Layout.alignment: Qt.AlignTop
-                    spacing: Theme.spacing.small
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
 
-                    LogosText {
-                        text: Utils.formatBytes(root.used)
-                        font.pixelSize: Theme.typography.panelTitleText
-                        color: Theme.palette.text
+                    RowLayout {
+                        Layout.alignment: Qt.AlignTop
+                        spacing: Theme.spacing.small
+
+                        LogosText {
+                            text: Utils.formatBytes(root.used)
+                            font.pixelSize: Theme.typography.panelTitleText
+                            color: Theme.palette.text
+                        }
+
+                        LogosText {
+                            text: " / " + Utils.formatBytes(root.total)
+                            font.pixelSize: Theme.typography.panelTitleText
+                            color: Theme.palette.textMuted
+                        }
+
+                        Image {
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
+                            source: Qt.resolvedUrl("assets/hard-drive-2-line.svg")
+                            sourceSize: Qt.size(64, 64)
+                            fillMode: Image.PreserveAspectFit
+                        }
                     }
 
                     LogosText {
-                        text: " / " + Utils.formatBytes(root.total)
-                        font.pixelSize: Theme.typography.panelTitleText
-                        color: Theme.palette.textMuted
+                        text: "Total space available"
+                        font.pixelSize: Theme.typography.secondaryText
+                        color: Theme.palette.textSecondary
+                        font.family: Theme.typography.mono
                     }
-
-                    Image {
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
-                        source: Qt.resolvedUrl("assets/hard-drive-2-line.svg")
-                        sourceSize: Qt.size(64, 64)
-                        fillMode: Image.PreserveAspectFit
-                    }
-                }
-
-                LogosText {
-                    text: "Total space available"
-                    font.pixelSize: Theme.typography.secondaryText
-                    color: Theme.palette.textSecondary
-                    font.family: Theme.typography.mono
                 }
             }
         }
@@ -152,7 +165,7 @@ LogosFrame {
         }
 
         // Legend
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
             Layout.fillHeight: false
             Layout.alignment: Qt.AlignTop

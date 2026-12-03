@@ -31,7 +31,7 @@ prerequisites:
     ```
 
     Verify: `nix flake --help >/dev/null 2>&1 && echo "Flakes enabled"`
-  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`, so no display is required. The legacy state is seeded through the Linux QSettings ini file (`~/.config/Logos/LogosStandalone.conf`)."
+  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`, so no display is required. The legacy state is seeded through the Linux QSettings ini file (`~/.config/Logos/LogosBasecampStandalone.conf`)."
   - "**`jq`** on your `PATH` — used to assert the refreshed config. Verify: `jq --version`"
 
 sections:
@@ -57,7 +57,7 @@ sections:
         # module_data/storage_module: creating "doctest" fixes the path.
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           rm -rf "$base"
           mkdir -p "$base/doctest"
 
@@ -70,7 +70,7 @@ sections:
           # Mark onboarding complete so the app loads the existing config
           # instead of showing the onboarding screens.
           mkdir -p "$HOME/.config/Logos"
-          cat > "$HOME/.config/Logos/LogosStandalone.conf" <<'EOF'
+          cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
           [Storage]
           onboardingCompleted=true
           EOF
@@ -135,7 +135,7 @@ sections:
       - title: "The legacy bootstrap nodes were removed and the config is versioned"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
           echo "refreshed config:"
           jq . "$cfg"
@@ -149,7 +149,7 @@ sections:
       - title: "The AutoNAT interval was filled in"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq -r '."nat-schedule-interval"' "$cfg")" = "60s"
@@ -159,7 +159,7 @@ sections:
       - title: "The obsolete nat value was dropped"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           # The node only accepts "auto" or "extip:<IP>": the seeded "none" is gone
@@ -171,7 +171,7 @@ sections:
       - title: "The disc-port was dropped"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           # Discovery moved to the libp2p DHT: there is no UDP port left.
@@ -182,7 +182,7 @@ sections:
       - title: "Mix is enabled and the node finds its relays"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq '."mix-enabled"' "$cfg")" = "true"
@@ -194,7 +194,7 @@ sections:
       - title: "The values were read from the file"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           # It differs from the default: the startup started from the file.
@@ -205,7 +205,7 @@ sections:
       - title: "The config and the data moved to the module's folder"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           # The old file is not read any more.
@@ -230,7 +230,7 @@ sections:
       - title: "Snapshot the refreshed config"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           sha256sum "$base/doctest/config.json" | awk '{print $1}' \
             > /tmp/storage-ui-config-hash
           echo "snapshot: $(cat /tmp/storage-ui-config-hash)"
@@ -273,7 +273,7 @@ sections:
       - title: "The config file is unchanged"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
           after="$(sha256sum "$cfg" | awk '{print $1}')"
           before="$(cat /tmp/storage-ui-config-hash)"
@@ -294,11 +294,11 @@ sections:
       - title: "Remove the config file"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           rm -f "$base/doctest/config.json"
           rm -rf "$base/doctest/data"
 
-          test "$(grep -c 'onboardingCompleted=true' "$HOME/.config/Logos/LogosStandalone.conf")" = "1"
+          test "$(grep -c 'onboardingCompleted=true' "$HOME/.config/Logos/LogosBasecampStandalone.conf")" = "1"
 
           echo "no config file, onboarding completed"
 
@@ -322,7 +322,7 @@ sections:
       - title: "The defaults were written"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
           echo "written config:"
           jq . "$cfg"
@@ -341,7 +341,7 @@ sections:
       - title: "Write a corrupt config file"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           printf '{ "data-dir": ' > "$base/doctest/config.json"
           cp "$base/doctest/config.json" /tmp/storage-ui-config-corrupt.json
 
@@ -373,7 +373,7 @@ sections:
       - title: "The corrupt file was left untouched"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cmp "$base/doctest/config.json" /tmp/storage-ui-config-corrupt.json
 
           echo "corrupt OK: the file was not overwritten"

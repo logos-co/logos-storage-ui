@@ -4,6 +4,7 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import Logos.Theme
 import Logos.Controls
+import Logos.Layouts
 import Logos.StorageBackend 1.0
 
 // qmllint disable unqualified
@@ -389,13 +390,12 @@ ScrollView {
         Layout.fillWidth: true
         spacing: 2
 
-        RowLayout {
+        LogosItemLayout {
             Layout.fillWidth: true
+            minimumContentWidth: 200
             spacing: Theme.spacing.large
 
             ColumnLayout {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 200
                 spacing: 2
 
                 LogosText {
@@ -418,8 +418,7 @@ ScrollView {
 
             // Explicit width: LogosButton is 200 wide by default and would
             // otherwise squeeze the label column.
-            LogosButton {
-                Layout.fillWidth: false
+            meta: LogosButton {
                 Layout.preferredWidth: 100
                 implicitWidth: 100
                 implicitHeight: 34

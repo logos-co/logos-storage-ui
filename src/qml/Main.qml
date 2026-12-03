@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtCore
 import Logos.Theme
+import Logos.Controls
 import Logos.StorageBackend 1.0
 
 // Application flow overview:
@@ -16,6 +17,7 @@ import Logos.StorageBackend 1.0
 //   2. Advanced : the user reviews the node configuration first.
 Item {
     id: root
+    objectName: "storageRoot"
     implicitWidth: 800
     implicitHeight: 600
     Layout.fillWidth: true
@@ -57,6 +59,7 @@ Item {
         }
 
         function onOnboardingRestarted() {
+            settings.onboardingCompleted = false
             d.awaitingOnboardingRestart = true
             d.backend.stop()
         }
@@ -164,11 +167,14 @@ Item {
         }
     }
 
-    ErrorToast {
+    LogosToast {
         id: errorToast
         objectName: "errorToast"
+        width: Math.min(500, parent.width - 2 * Theme.pageMargin(parent.width))
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.spacing.medium
+        severity: LogosNotice.Error
+        duration: 0
     }
 }

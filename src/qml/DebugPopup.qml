@@ -3,10 +3,11 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Logos.Theme
 import Logos.Controls
+import Logos.Layouts
 
 // qmllint disable unqualified
 // Everything the node reports in its debug info, one field per row.
-Popup {
+LogosDialog {
     id: root
 
     objectName: "debugPopup"
@@ -20,21 +21,15 @@ Popup {
         id: rowsModel
     }
 
-    modal: true
+    parent: Overlay.overlay
+    preferredWidth: 920
     padding: 0
     closePolicy: Popup.CloseOnEscape
-    anchors.centerIn: Overlay.overlay
-    width: Math.min(920, Overlay.overlay ? Overlay.overlay.width - 48 : 920)
-    height: Math.min(680, Overlay.overlay ? Overlay.overlay.height - 48 : 680)
+    backgroundColor: Theme.palette.background
+    borderColor: Theme.palette.borderSecondary
+    title: "Debug"
 
     onOpened: root.refresh()
-
-    background: Rectangle {
-        color: Theme.palette.background
-        border.color: Theme.palette.borderSecondary
-        border.width: 1
-        radius: Theme.spacing.radiusXlarge
-    }
 
     Connections {
         target: root.backend
@@ -143,55 +138,18 @@ Popup {
         }
     }
 
-    ColumnLayout {
-        anchors.fill: parent
+    contentItem: ColumnLayout {
         spacing: 0
 
-        RowLayout {
+        LogosText {
             Layout.fillWidth: true
-            Layout.margins: Theme.spacing.large
-            spacing: Theme.spacing.medium
-
-            ColumnLayout {
-                Layout.fillWidth: false
-                spacing: 2
-
-                LogosText {
-                    text: "Debug"
-                    font.pixelSize: Theme.typography.titleText
-                    color: Theme.palette.text
-                }
-
-                LogosText {
-                    text: "What the node reports about itself."
-                    font.pixelSize: Theme.typography.secondaryText
-                    color: Theme.palette.textSecondary
-                }
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            LogosIcon {
-                Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: 23
-                Layout.preferredHeight: 23
-                source: Qt.resolvedUrl("assets/close-circle-line.svg")
-                color: Theme.palette.textTertiary
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.close()
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 1
-            color: Theme.palette.borderSecondary
+            Layout.leftMargin: Theme.spacing.large
+            Layout.rightMargin: Theme.spacing.large
+            text: root.running ? "What the node reports about itself."
+                               : "The node is stopped: these values are from its last run."
+            font.pixelSize: Theme.typography.secondaryText
+            color: Theme.palette.textSecondary
+            wrapMode: Text.WordWrap
         }
 
         ScrollView {
@@ -199,6 +157,7 @@ Popup {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: 520
             clip: true
             contentWidth: availableWidth
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -220,6 +179,9 @@ Popup {
 
                     LogosText {
                         anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - 2 * Theme.spacing.large)
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
                         visible: rowsModel.count === 0
                         text: root.running ? "No debug info yet"
                                            : "Start the node to read its debug info"
@@ -230,12 +192,12 @@ Popup {
                         id: rows
                         anchors.fill: parent
                         anchors.margins: Theme.spacing.large
-                        spacing: 0
+                        spacing: Theme.spacing.tiny
 
                         Repeater {
                             model: rowsModel
 
-                            RowLayout {
+                            LogosItemLayout {
                                 id: row
 
                                 required property int index
@@ -245,112 +207,106 @@ Popup {
                                 required property string tone
                                 required property bool copyable
 
+                                readonly property real valueWidth: Math.max(
+                                    160, rows.width - 180 - 2 * spacing
+                                    - (copyable ? copyButton.width + spacing : 0))
+
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 40
+                                Layout.minimumHeight: 36
+                                minimumContentWidth: 120
                                 spacing: Theme.spacing.large
 
                                 LogosText {
-                                    Layout.preferredWidth: 180
-                                    Layout.minimumWidth: 120
                                     text: row.label
                                     font.pixelSize: Theme.typography.secondaryText
                                     color: Theme.palette.textSecondary
                                     elide: Text.ElideRight
                                 }
 
-                                Rectangle {
-                                    visible: row.kind === "tag"
-                                    implicitWidth: tagText.implicitWidth + 2 * Theme.spacing.small
-                                    implicitHeight: 22
-                                    radius: height / 2
-                                    color: "transparent"
-                                    border.width: 1
-                                    border.color: root.toneColor(row.tone)
+                                meta: [
+                                    Item {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: row.valueWidth
+                                        implicitHeight: row.kind === "tag" ? tag.implicitHeight
+                                                                           : valueText.implicitHeight
 
-                                    LogosText {
-                                        id: tagText
-                                        anchors.centerIn: parent
-                                        text: row.value
-                                        font.pixelSize: Theme.typography.secondaryText
-                                        color: root.toneColor(row.tone)
+                                        Rectangle {
+                                            id: tag
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            visible: row.kind === "tag"
+                                            implicitWidth: tagText.implicitWidth + 2 * Theme.spacing.small
+                                            implicitHeight: 22
+                                            radius: height / 2
+                                            color: "transparent"
+                                            border.width: 1
+                                            border.color: root.toneColor(row.tone)
+
+                                            LogosText {
+                                                id: tagText
+                                                anchors.centerIn: parent
+                                                text: row.value
+                                                font.pixelSize: Theme.typography.secondaryText
+                                                color: root.toneColor(row.tone)
+                                            }
+                                        }
+
+                                        LogosText {
+                                            id: valueText
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            visible: row.kind !== "tag"
+                                            text: row.value
+                                            font.family: row.kind === "mono" ? "monospace"
+                                                                             : Theme.typography.publicSans
+                                            font.pixelSize: Theme.typography.secondaryText
+                                            color: Theme.palette.text
+                                            elide: Text.ElideMiddle
+                                        }
+                                    },
+
+                                    LogosCopyButton {
+                                        id: copyButton
+                                        visible: row.copyable
+                                        value: row.value
+                                        size: 32
+                                        iconSize: 16
+                                        background: IconButtonBackground {}
                                     }
-                                }
-
-                                LogosText {
-                                    Layout.fillWidth: true
-                                    visible: row.kind !== "tag"
-                                    text: row.value
-                                    font.family: row.kind === "mono" ? "monospace"
-                                                                     : Theme.typography.publicSans
-                                    font.pixelSize: Theme.typography.secondaryText
-                                    color: Theme.palette.text
-                                    elide: Text.ElideMiddle
-                                }
-
-                                Item {
-                                    Layout.fillWidth: row.kind === "tag"
-                                }
-
-                                LogosCopyButton {
-                                    visible: row.copyable
-                                    Layout.alignment: Qt.AlignVCenter
-                                    value: row.value
-                                    size: 32
-                                    iconSize: 16
-                                    background: IconButtonBackground {}
-                                }
+                                ]
                             }
                         }
                     }
                 }
             }
         }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 1
-            color: Theme.palette.borderSecondary
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.margins: Theme.spacing.large
-            spacing: Theme.spacing.medium
-
-            LogosText {
-                Layout.fillWidth: true
-                visible: !root.running
-                text: "The node is stopped: these values are from its last run."
-                font.pixelSize: Theme.typography.secondaryText
-                color: Theme.palette.textSecondary
-                elide: Text.ElideRight
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            LogosButton {
-                objectName: "restartOnboardingButton"
-                radius: Theme.spacing.radiusLarge
-                text: "Restart onboarding"
-                implicitHeight: 40
-                implicitWidth: 180
-                onClicked: {
-                    root.close()
-                    root.backend.restartOnboarding()
-                }
-            }
-
-            LogosButton {
-                radius: Theme.spacing.radiusLarge
-                text: "Refresh"
-                variant: LogosButton.Variant.Primary
-                implicitHeight: 40
-                implicitWidth: 130
-                enabled: root.running
-                onClicked: root.refresh()
-            }
-        }
     }
+
+    leftActions: LogosButton {
+        radius: Theme.spacing.radiusLarge
+        text: "Close"
+        variant: LogosButton.Variant.Secondary
+        onClicked: root.close()
+    }
+
+    rightActions: [
+        LogosButton {
+            objectName: "restartOnboardingButton"
+            radius: Theme.spacing.radiusLarge
+            text: "Restart onboarding"
+            onClicked: {
+                root.close()
+                root.backend.restartOnboarding()
+            }
+        },
+
+        LogosButton {
+            radius: Theme.spacing.radiusLarge
+            text: "Refresh"
+            variant: LogosButton.Variant.Primary
+            enabled: root.running
+            onClicked: root.refresh()
+        }
+    ]
 }

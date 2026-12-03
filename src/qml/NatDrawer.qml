@@ -11,7 +11,7 @@ LogosDrawer {
     property string stateLabel: "Unknown"
 
     edge: Qt.RightEdge
-    width: 420
+    width: Math.min(420, parent ? parent.width : 420)
     height: parent ? parent.height : 0
 
     contentItem: ColumnLayout {
