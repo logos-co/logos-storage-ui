@@ -75,7 +75,9 @@ LogosFrame {
         }
 
         RowLayout {
+            Layout.fillWidth: false
             Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: parent.width
             Layout.bottomMargin: Theme.spacing.medium * 1.25
 
             LogosIcon {
@@ -96,6 +98,9 @@ LogosFrame {
                 color: Theme.palette.textMuted
                 font.family: Theme.typography.mono
                 Layout.alignment: Qt.AlignVCenter
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+                wrapMode: Text.WordWrap
             }
         }
     }

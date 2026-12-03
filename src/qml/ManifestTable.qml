@@ -403,6 +403,369 @@ LogosFrame {
     implicitWidth: 1200
     implicitHeight: 400
 
+    Component {
+        id: manifestCellComponent
+
+        Item {
+            id: manifestCell
+            readonly property bool rowDeleting: rowItem && root.deleting[rowItem.cid] === true
+
+            Image {
+                id: typeIcon
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: rowItem && !rowItem.status
+                source: rowItem ? root.fileIcon(rowItem) : ""
+                width: 32
+                height: 32
+                fillMode: Image.PreserveAspectFit
+            }
+
+            BusyIndicator {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32
+                height: 32
+                running: rowItem && (rowItem.status === "fetching" || rowItem.status === "resolving")
+                visible: running
+            }
+
+            LogosIcon {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: rowItem && rowItem.status === "error"
+                source: LogosIcons.warning
+                color: Theme.palette.error
+                brightness: 1.0
+                width: 32
+                height: 32
+            }
+
+            Column {
+                // Anchored to the icon, hidden or not: the
+                // text starts at the same place on every row.
+                anchors.left: typeIcon.right
+                anchors.leftMargin: Theme.spacing.medium
+                anchors.right: copyBtn.left
+                anchors.rightMargin: Theme.spacing.medium
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                Row {
+                    width: parent.width
+                    spacing: Theme.spacing.small
+
+                    LogosText {
+                        // Elides first: the name stays readable.
+                        width: Math.min(implicitWidth, parent.width
+                                        - (nameText.visible ? nameText.width + parent.spacing : 0))
+                        text: {
+                            if (!rowItem)
+                                return ""
+                            if (rowItem.status === "fetching")
+                                return "Fetching..."
+                            if (rowItem.status === "resolving")
+                                return "Resolving name..."
+                            if (rowItem.status === "error")
+                                return rowItem.error || "Failed"
+                            return manifestCell.rowDeleting ? "Deleting..."
+                                                            : (rowItem.filename || "Untitled")
+                        }
+                        textFormat: Text.PlainText
+                        color: rowItem && rowItem.status === "error" ? Theme.palette.error
+                                                                     : Theme.palette.text
+                        font.pixelSize: Theme.typography.primaryText
+                        font.weight: Theme.typography.weightBold
+                        elide: Text.ElideRight
+
+                        HoverHandler {
+                            id: statusHover
+                        }
+
+                        LogosToolTip {
+                            text: rowItem ? (rowItem.error || "") : ""
+                            visible: rowItem && rowItem.status === "error" && statusHover.hovered
+                        }
+                    }
+
+                    // The name the dataset is published under, orange like the globe.
+                    LogosText {
+                        id: nameText
+                        readonly property var publishedName: rowItem && !rowItem.status
+                                                             ? root.publishedNameOf(rowItem.cid) : null
+                        visible: !!publishedName && !manifestCell.rowDeleting
+                        text: publishedName ? "· " + publishedName.label : ""
+                        color: Theme.palette.accentOrange
+                        font.pixelSize: Theme.typography.primaryText
+                        font.weight: Theme.typography.weightBold
+                    }
+                }
+
+                LogosText {
+                    width: parent.width
+                    text: rowItem ? rowItem.cid : ""
+                    color: Theme.palette.textSecondary
+                    font.pixelSize: Theme.typography.secondaryText
+                    elide: Text.ElideMiddle
+
+                    HoverHandler {
+                        id: cidHover
+                    }
+
+                    LogosToolTip {
+                        text: rowItem ? rowItem.cid : ""
+                        visible: cidHover.hovered
+                    }
+                }
+            }
+
+            LogosCopyButton {
+                id: copyBtn
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: rowItem && !rowItem.status
+                value: rowItem ? rowItem.cid : ""
+                // Match the download / delete buttons on the row.
+                size: 40
+                iconSize: 20
+                background: IconButtonBackground {}
+            }
+        }
+    }
+
+    Component {
+        id: manifestCardComponent
+
+        Item {
+            id: card
+
+            readonly property var cardRow: rowItem
+            readonly property bool pending: !!cardRow && (cardRow.status === "fetching"
+                                                          || cardRow.status === "resolving")
+
+            implicitHeight: cardColumn.implicitHeight + 2 * Theme.spacing.medium
+
+            ColumnLayout {
+                id: cardColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Theme.spacing.medium
+                anchors.rightMargin: Theme.spacing.medium
+                spacing: Theme.spacing.small
+
+                Loader {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 56
+                    property var rowItem: card.cardRow
+                    sourceComponent: manifestCellComponent
+                }
+
+                LogosText {
+                    Layout.fillWidth: true
+                    visible: !!card.cardRow && card.cardRow.status === "error"
+                    text: card.cardRow ? (card.cardRow.error || "Failed") : ""
+                    textFormat: Text.PlainText
+                    color: Theme.palette.error
+                    font.pixelSize: Theme.typography.secondaryText
+                    wrapMode: Text.WordWrap
+                }
+
+                LogosText {
+                    Layout.fillWidth: true
+                    visible: !!card.cardRow && !card.cardRow.status
+                    text: card.cardRow ? [card.cardRow.mimetype,
+                                          Utils.formatBytes(parseInt(card.cardRow.datasetSize)),
+                                          card.cardRow.added].filter(t => !!t).join(" · ") : ""
+                    textFormat: Text.PlainText
+                    color: Theme.palette.textSecondary
+                    font.pixelSize: Theme.typography.secondaryText
+                    elide: Text.ElideRight
+                }
+
+                Loader {
+                    Layout.preferredWidth: root.actionsColumnWidth
+                    Layout.preferredHeight: 56
+                    visible: !card.pending
+                    property var rowItem: card.cardRow
+                    sourceComponent: actionsCellComponent
+                }
+            }
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: Theme.size.borderWidth
+                color: Theme.palette.borderSubtle
+            }
+        }
+    }
+
+    Component {
+        id: actionsCellComponent
+
+        Item {
+            id: actionsCell
+            readonly property bool rowDeleting: rowItem && root.deleting[rowItem.cid] === true
+            readonly property bool rowDownloading: rowItem && root.downloadingCid === rowItem.cid
+
+            Rectangle {
+                id: actionsPill
+                anchors.centerIn: parent
+                color: Theme.palette.backgroundInset
+                radius: Theme.spacing.radiusLarge
+                visible: rowItem && !rowItem.status
+                // Same width on every row, even without the delete button.
+                implicitWidth: root.actionsColumnWidth
+                implicitHeight: actionsRow.implicitHeight + Theme.spacing.small * 2
+
+                Row {
+                    id: actionsRow
+                    anchors.centerIn: parent
+                    spacing: Theme.spacing.medium
+
+                    readonly property bool rowDownloaded: root.isDownloaded(rowItem)
+
+                    PrivateToggle {
+                        isPrivate: root.isPrivateDownload(rowItem)
+                        // Mix carries private transfers. A running download keeps the mode it started with.
+                        enabled: root.backend.mixRunning && !actionsCell.rowDeleting
+                                 && !actionsCell.rowDownloading
+                        onClicked: root.togglePrivateDownload(rowItem.cid)
+                    }
+
+                    LogosIconButton {
+                        objectName: "cancelDownloadButton"
+                        // Takes the place of the download button while the row downloads.
+                        visible: actionsCell.rowDownloading
+                        iconSource: Qt.resolvedUrl("assets/close-circle-line.svg")
+                        background: IconButtonBackground {}
+                        enabled: root.running
+
+                        LogosToolTip {
+                            text: "Cancel the download"
+                            visible: parent.hovered
+                        }
+
+                        onClicked: root.backend.cancelDownload(rowItem.cid)
+                    }
+
+                    LogosIconButton {
+                        objectName: "downloadButton"
+                        visible: !actionsCell.rowDownloading
+                        iconSource: Qt.resolvedUrl("assets/download-2-fill.svg")
+                        iconColor: actionsRow.rowDownloaded ? Theme.palette.accentOrange
+                                                            : Theme.palette.textTertiary
+                        background: IconButtonBackground {
+                            highlighted: actionsRow.rowDownloaded
+                        }
+                        enabled: !!rowItem && root.canDownload(rowItem.cid)
+
+                        LogosToolTip {
+                            text: actionsRow.rowDownloaded
+                                  ? "Already in the download folder — click to download again"
+                                  : "Download"
+                            visible: parent.hovered
+                        }
+
+                        onClicked: {
+                            const name = root.localName(rowItem)
+                            const size = parseInt(rowItem.datasetSize) || 0
+                            const isPrivate = root.isPrivateDownload(rowItem)
+                            if (!root.isDownloaded(rowItem)) {
+                                root.startDownload(rowItem.cid, name, size, isPrivate)
+                                return
+                            }
+                            overwritePopup.cid = rowItem.cid
+                            overwritePopup.filename = name
+                            overwritePopup.filePath = root.downloadedPath(name)
+                            overwritePopup.datasetSize = size
+                            overwritePopup.isPrivate = isPrivate
+                            overwritePopup.open()
+                        }
+                    }
+
+                    LogosIconButton {
+                        // One per row, so a test can pick the row by its filename.
+                        objectName: "publishNameButton_" + (rowItem ? rowItem.filename : "")
+                        readonly property var publishedName: rowItem ? root.publishedNameOf(rowItem.cid) : null
+                        iconSource: Qt.resolvedUrl("assets/global-line-white.svg")
+                        // Orange while the dataset is published under a name.
+                        iconColor: publishedName ? Theme.palette.accentOrange
+                                                 : Theme.palette.textTertiary
+                        background: IconButtonBackground {
+                            highlighted: !!parent.publishedName
+                        }
+                        enabled: root.running && !actionsCell.rowDeleting
+
+                        LogosToolTip {
+                            text: parent.publishedName ? "Published as " + parent.publishedName.label
+                                                       : "Publish under a name"
+                            visible: parent.hovered
+                        }
+
+                        // Names live in the Names tab. A dataset without one starts a new name there.
+                        onClicked: {
+                            root.showView("names")
+                            if (publishedName) {
+                                nameTargetPopup.openForChange(publishedName.label, rowItem.cid)
+                            } else {
+                                nameTargetPopup.openForNew(rowItem.cid)
+                            }
+                        }
+                    }
+
+                    LogosIconButton {
+                        objectName: "deleteButton"
+                        visible: !root.isLgx(rowItem)
+                        iconSource: Qt.resolvedUrl("assets/delete-bin-2-line.svg")
+                        background: IconButtonBackground {}
+                        enabled: !!rowItem && root.canDelete(rowItem.cid)
+                        onClicked: {
+                            if (rowItem.cid.length > 0) {
+                                const name = root.localName(rowItem)
+                                deletePopup.cid = rowItem.cid
+                                deletePopup.filename = name
+                                deletePopup.filePath = root.downloadedPath(name)
+                                deletePopup.open()
+                            }
+                        }
+                    }
+                }
+            }
+
+            LogosText {
+                anchors.centerIn: parent
+                visible: rowItem && (rowItem.status === "fetching" || rowItem.status === "resolving")
+                text: "-"
+                color: Theme.palette.text
+                font.pixelSize: Theme.typography.secondaryText
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                color: Theme.palette.backgroundInset
+                radius: Theme.spacing.radiusLarge
+                visible: rowItem && rowItem.status === "error"
+                implicitWidth: dismissRow.implicitWidth + Theme.spacing.medium * 2
+                implicitHeight: dismissRow.implicitHeight + Theme.spacing.small * 2
+
+                Row {
+                    id: dismissRow
+                    anchors.centerIn: parent
+                    spacing: Theme.spacing.medium
+
+                    LogosIconButton {
+                        objectName: "dismissButton"
+                        iconSource: Qt.resolvedUrl("assets/close-circle-line.svg")
+                        background: IconButtonBackground {}
+                        onClicked: root.dismissPending(rowItem.cid)
+                    }
+                }
+            }
+        }
+    }
+
     NameTargetPopup {
         id: nameTargetPopup
         backend: root.backend
@@ -422,7 +785,7 @@ LogosFrame {
         readonly property string manifestMessage: "The node deletes this manifest, and its data if it has any."
 
         title: filePath.length > 0 ? "Delete the file" : "Delete the manifest"
-        message: filePath.length > 0 ? fileMessage : manifestMessage
+        detail: filePath.length > 0 ? fileMessage : manifestMessage
         confirmText: "Delete"
         canConfirm: root.canDelete(deletePopup.cid)
         onConfirmed: {
@@ -440,7 +803,7 @@ LogosFrame {
         property bool isPrivate: false
 
         title: "Overwrite the file"
-        message: "The download overwrites this file. This can't be undone:"
+        detail: "The download overwrites this file. This can't be undone:"
         confirmText: "Overwrite"
         canConfirm: root.canDownload(overwritePopup.cid)
         onConfirmed: root.startDownload(overwritePopup.cid, overwritePopup.filename,
@@ -644,6 +1007,8 @@ LogosFrame {
                 visible: root.view === "manifests"
                 model: rowsModel
                 rowHeight: 72
+                phoneCards: true
+                cardDelegate: manifestCardComponent
                 emptyText: "No manifests yet"
                 sortRole: root.sortRole
                 sortOrder: root.sortOrder
@@ -680,136 +1045,11 @@ LogosFrame {
                         sortable: true
                         minWidth: 240
                         fillWidth: true
-                        cellDelegate: Component {
-                            Item {
-                                id: manifestCell
-                                readonly property bool rowDeleting: rowItem && root.deleting[rowItem.cid] === true
-
-                                Image {
-                                    id: typeIcon
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: rowItem && !rowItem.status
-                                    source: rowItem ? root.fileIcon(rowItem) : ""
-                                    width: 32
-                                    height: 32
-                                    fillMode: Image.PreserveAspectFit
-                                }
-
-                                BusyIndicator {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 32
-                                    height: 32
-                                    running: rowItem && (rowItem.status === "fetching" || rowItem.status === "resolving")
-                                    visible: running
-                                }
-
-                                LogosIcon {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: rowItem && rowItem.status === "error"
-                                    source: LogosIcons.warning
-                                    color: Theme.palette.error
-                                    brightness: 1.0
-                                    width: 32
-                                    height: 32
-                                }
-
-                                Column {
-                                    // Anchored to the icon, hidden or not: the
-                                    // text starts at the same place on every row.
-                                    anchors.left: typeIcon.right
-                                    anchors.leftMargin: Theme.spacing.medium
-                                    anchors.right: copyBtn.left
-                                    anchors.rightMargin: Theme.spacing.medium
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Row {
-                                        width: parent.width
-                                        spacing: Theme.spacing.small
-
-                                        LogosText {
-                                            // Elides first: the name stays readable.
-                                            width: Math.min(implicitWidth, parent.width
-                                                            - (nameText.visible ? nameText.width + parent.spacing : 0))
-                                            text: {
-                                                if (!rowItem)
-                                                    return ""
-                                                if (rowItem.status === "fetching")
-                                                    return "Fetching..."
-                                                if (rowItem.status === "resolving")
-                                                    return "Resolving name..."
-                                                if (rowItem.status === "error")
-                                                    return rowItem.error || "Failed"
-                                                return manifestCell.rowDeleting ? "Deleting..."
-                                                                                : (rowItem.filename || "Untitled")
-                                            }
-                                            textFormat: Text.PlainText
-                                            color: rowItem && rowItem.status === "error" ? Theme.palette.error
-                                                                                         : Theme.palette.text
-                                            font.pixelSize: Theme.typography.primaryText
-                                            font.weight: Theme.typography.weightBold
-                                            elide: Text.ElideRight
-
-                                            HoverHandler {
-                                                id: statusHover
-                                            }
-
-                                            LogosToolTip {
-                                                text: rowItem ? (rowItem.error || "") : ""
-                                                visible: rowItem && rowItem.status === "error" && statusHover.hovered
-                                            }
-                                        }
-
-                                        // The name the dataset is published under, orange like the globe.
-                                        LogosText {
-                                            id: nameText
-                                            readonly property var publishedName: rowItem && !rowItem.status
-                                                                                 ? root.publishedNameOf(rowItem.cid) : null
-                                            visible: !!publishedName && !manifestCell.rowDeleting
-                                            text: publishedName ? "· " + publishedName.label : ""
-                                            color: Theme.palette.accentOrange
-                                            font.pixelSize: Theme.typography.primaryText
-                                            font.weight: Theme.typography.weightBold
-                                        }
-                                    }
-
-                                    LogosText {
-                                        width: parent.width
-                                        text: rowItem ? rowItem.cid : ""
-                                        color: Theme.palette.textSecondary
-                                        font.pixelSize: Theme.typography.secondaryText
-                                        elide: Text.ElideMiddle
-
-                                        HoverHandler {
-                                            id: cidHover
-                                        }
-
-                                        LogosToolTip {
-                                            text: rowItem ? rowItem.cid : ""
-                                            visible: cidHover.hovered
-                                        }
-                                    }
-                                }
-
-                                LogosCopyButton {
-                                    id: copyBtn
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: rowItem && !rowItem.status
-                                    value: rowItem ? rowItem.cid : ""
-                                    // Match the download / delete buttons on the row.
-                                    size: 40
-                                    iconSize: 20
-                                    background: IconButtonBackground {}
-                                }
-                            }
-                        }
+                        cellDelegate: manifestCellComponent
                     },
                     LogosTableColumn {
                         title: "Mimetype"
+                        priority: 3
                         role: "mimetype"
                         minWidth: 100
                         preferredWidth: 100
@@ -829,6 +1069,7 @@ LogosFrame {
                     },
                     LogosTableColumn {
                         title: "Size"
+                        priority: 1
                         role: "datasetSize"
                         sortable: true
                         minWidth: 80
@@ -848,6 +1089,7 @@ LogosFrame {
                     },
                     LogosTableColumn {
                         title: "Date added"
+                        priority: 2
                         role: "added"
                         sortable: true
                         minWidth: 120
@@ -871,168 +1113,7 @@ LogosFrame {
                         preferredWidth: root.actionsColumnWidth
                         cellPadding: 0
                         alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                        cellDelegate: Component {
-                            Item {
-                                id: actionsCell
-                                readonly property bool rowDeleting: rowItem && root.deleting[rowItem.cid] === true
-                                readonly property bool rowDownloading: rowItem && root.downloadingCid === rowItem.cid
-
-                                Rectangle {
-                                    id: actionsPill
-                                    anchors.centerIn: parent
-                                    color: Theme.palette.backgroundInset
-                                    radius: Theme.spacing.radiusLarge
-                                    visible: rowItem && !rowItem.status
-                                    // Same width on every row, even without the delete button.
-                                    implicitWidth: root.actionsColumnWidth
-                                    implicitHeight: actionsRow.implicitHeight + Theme.spacing.small * 2
-
-                                    Row {
-                                        id: actionsRow
-                                        anchors.centerIn: parent
-                                        spacing: Theme.spacing.medium
-
-                                        readonly property bool rowDownloaded: root.isDownloaded(rowItem)
-
-                                        PrivateToggle {
-                                            isPrivate: root.isPrivateDownload(rowItem)
-                                            // Mix carries private transfers. A running download keeps the mode it started with.
-                                            enabled: root.backend.mixRunning && !actionsCell.rowDeleting
-                                                     && !actionsCell.rowDownloading
-                                            onClicked: root.togglePrivateDownload(rowItem.cid)
-                                        }
-
-                                        LogosIconButton {
-                                            objectName: "cancelDownloadButton"
-                                            // Takes the place of the download button while the row downloads.
-                                            visible: actionsCell.rowDownloading
-                                            iconSource: Qt.resolvedUrl("assets/close-circle-line.svg")
-                                            background: IconButtonBackground {}
-                                            enabled: root.running
-
-                                            LogosToolTip {
-                                                text: "Cancel the download"
-                                                visible: parent.hovered
-                                            }
-
-                                            onClicked: root.backend.cancelDownload(rowItem.cid)
-                                        }
-
-                                        LogosIconButton {
-                                            objectName: "downloadButton"
-                                            visible: !actionsCell.rowDownloading
-                                            iconSource: Qt.resolvedUrl("assets/download-2-fill.svg")
-                                            iconColor: actionsRow.rowDownloaded ? Theme.palette.accentOrange
-                                                                                : Theme.palette.textTertiary
-                                            background: IconButtonBackground {
-                                                highlighted: actionsRow.rowDownloaded
-                                            }
-                                            enabled: !!rowItem && root.canDownload(rowItem.cid)
-
-                                            LogosToolTip {
-                                                text: actionsRow.rowDownloaded
-                                                      ? "Already in the download folder — click to download again"
-                                                      : "Download"
-                                                visible: parent.hovered
-                                            }
-
-                                            onClicked: {
-                                                const name = root.localName(rowItem)
-                                                const size = parseInt(rowItem.datasetSize) || 0
-                                                const isPrivate = root.isPrivateDownload(rowItem)
-                                                if (!root.isDownloaded(rowItem)) {
-                                                    root.startDownload(rowItem.cid, name, size, isPrivate)
-                                                    return
-                                                }
-                                                overwritePopup.cid = rowItem.cid
-                                                overwritePopup.filename = name
-                                                overwritePopup.filePath = root.downloadedPath(name)
-                                                overwritePopup.datasetSize = size
-                                                overwritePopup.isPrivate = isPrivate
-                                                overwritePopup.open()
-                                            }
-                                        }
-
-                                        LogosIconButton {
-                                            // One per row, so a test can pick the row by its filename.
-                                            objectName: "publishNameButton_" + (rowItem ? rowItem.filename : "")
-                                            readonly property var publishedName: rowItem ? root.publishedNameOf(rowItem.cid) : null
-                                            iconSource: Qt.resolvedUrl("assets/global-line-white.svg")
-                                            // Orange while the dataset is published under a name.
-                                            iconColor: publishedName ? Theme.palette.accentOrange
-                                                                     : Theme.palette.textTertiary
-                                            background: IconButtonBackground {
-                                                highlighted: !!parent.publishedName
-                                            }
-                                            enabled: root.running && !actionsCell.rowDeleting
-
-                                            LogosToolTip {
-                                                text: parent.publishedName ? "Published as " + parent.publishedName.label
-                                                                           : "Publish under a name"
-                                                visible: parent.hovered
-                                            }
-
-                                            // Names live in the Names tab. A dataset without one starts a new name there.
-                                            onClicked: {
-                                                root.showView("names")
-                                                if (publishedName) {
-                                                    nameTargetPopup.openForChange(publishedName.label, rowItem.cid)
-                                                } else {
-                                                    nameTargetPopup.openForNew(rowItem.cid)
-                                                }
-                                            }
-                                        }
-
-                                        LogosIconButton {
-                                            objectName: "deleteButton"
-                                            visible: !root.isLgx(rowItem)
-                                            iconSource: Qt.resolvedUrl("assets/delete-bin-2-line.svg")
-                                            background: IconButtonBackground {}
-                                            enabled: !!rowItem && root.canDelete(rowItem.cid)
-                                            onClicked: {
-                                                if (rowItem.cid.length > 0) {
-                                                    const name = root.localName(rowItem)
-                                                    deletePopup.cid = rowItem.cid
-                                                    deletePopup.filename = name
-                                                    deletePopup.filePath = root.downloadedPath(name)
-                                                    deletePopup.open()
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                LogosText {
-                                    anchors.centerIn: parent
-                                    visible: rowItem && (rowItem.status === "fetching" || rowItem.status === "resolving")
-                                    text: "-"
-                                    color: Theme.palette.text
-                                    font.pixelSize: Theme.typography.secondaryText
-                                }
-
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    color: Theme.palette.backgroundInset
-                                    radius: Theme.spacing.radiusLarge
-                                    visible: rowItem && rowItem.status === "error"
-                                    implicitWidth: dismissRow.implicitWidth + Theme.spacing.medium * 2
-                                    implicitHeight: dismissRow.implicitHeight + Theme.spacing.small * 2
-
-                                    Row {
-                                        id: dismissRow
-                                        anchors.centerIn: parent
-                                        spacing: Theme.spacing.medium
-
-                                        LogosIconButton {
-                                            objectName: "dismissButton"
-                                            iconSource: Qt.resolvedUrl("assets/close-circle-line.svg")
-                                            background: IconButtonBackground {}
-                                            onClicked: root.dismissPending(rowItem.cid)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        cellDelegate: actionsCellComponent
                     }
                 ]
             }

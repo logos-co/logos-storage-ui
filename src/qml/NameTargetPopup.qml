@@ -6,7 +6,7 @@ import Logos.Controls
 
 // qmllint disable unqualified
 // Pick the dataset a name points to: a new name, or an existing one moved to another dataset.
-Popup {
+LogosDialog {
     id: root
 
     objectName: "nameTargetPopup"
@@ -63,72 +63,21 @@ Popup {
         root.close()
     }
 
-    modal: true
+    parent: Overlay.overlay
+    preferredWidth: 560
     // Takes the keyboard on open: Escape closes it.
     focus: true
-    padding: 0
     closePolicy: Popup.CloseOnEscape
-    anchors.centerIn: Overlay.overlay
-    width: Math.min(560, Overlay.overlay ? Overlay.overlay.width - 48 : 560)
+    backgroundColor: Theme.palette.background
+    borderColor: Theme.palette.borderSecondary
+    title: "Publish under a name"
+    message: "Share this file under a name. You get a name key to share. It looks like a CID. You can link this name key to another file later: pick the file in the list below. You don't need to share the key again."
 
-    background: Rectangle {
-        color: Theme.palette.background
-        border.color: Theme.palette.borderSecondary
-        border.width: 1
-        radius: Theme.spacing.radiusXlarge
-    }
-
-    contentItem: ColumnLayout {
+    body: ColumnLayout {
         spacing: 0
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.margins: Theme.spacing.large
-            spacing: Theme.spacing.medium
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-
-                LogosText {
-                    text: "Publish under a name"
-                    font.pixelSize: Theme.typography.titleText
-                    color: Theme.palette.text
-                }
-
-                LogosText {
-                    Layout.fillWidth: true
-                    text: "Share this file under a name. You get a name key to share. It looks like a CID. You can link this name key to another file later: pick the file in the list below. You don't need to share the key again."
-                    font.pixelSize: Theme.typography.secondaryText
-                    color: Theme.palette.textSecondary
-                    wrapMode: Text.WordWrap
-                }
-            }
-
-            LogosIcon {
-                Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 23
-                Layout.preferredHeight: 23
-                source: Qt.resolvedUrl("assets/close-circle-line.svg")
-                color: Theme.palette.textTertiary
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.close()
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 1
-            color: Theme.palette.borderSecondary
-        }
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.margins: Theme.spacing.large
             spacing: Theme.spacing.medium
 
             LogosTextField {
@@ -278,18 +227,22 @@ Popup {
                     }
                 }
             }
-
-            LogosButton {
-                objectName: "nameTargetConfirmButton"
-                Layout.alignment: Qt.AlignRight
-                radius: Theme.spacing.radiusLarge
-                text: root.isMove ? "Move" : "Publish"
-                implicitWidth: 120
-                implicitHeight: 42
-                enabled: root.running && root.label.length > 0 && !root.labelPublishing && root.selectedCid.length > 0
-                         && root.selectedCid !== root.currentCid && root.otherNameOf(root.selectedCid).length === 0
-                onClicked: root.confirm()
-            }
         }
+    }
+
+    leftActions: LogosButton {
+        radius: Theme.spacing.radiusLarge
+        text: "Cancel"
+        variant: LogosButton.Variant.Secondary
+        onClicked: root.close()
+    }
+
+    rightActions: LogosButton {
+        objectName: "nameTargetConfirmButton"
+        radius: Theme.spacing.radiusLarge
+        text: root.isMove ? "Move" : "Publish"
+        enabled: root.running && root.label.length > 0 && !root.labelPublishing && root.selectedCid.length > 0
+                 && root.selectedCid !== root.currentCid && root.otherNameOf(root.selectedCid).length === 0
+        onClicked: root.confirm()
     }
 }

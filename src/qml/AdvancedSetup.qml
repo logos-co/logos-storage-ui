@@ -3,80 +3,68 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Logos.Theme
 import Logos.Controls
-import Logos.Icons
 
 OnBoardingLayout {
     id: root
 
-    property var backend: MockBackend
-
     signal back
     signal completed
 
-    OnBoardingContainer {
+    fillHeight: true
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.fillHeight: false
+        spacing: 0
+
+        LogosText {
+            Layout.fillWidth: true
+            text: "Advanced Configuration"
+            font.pixelSize: Theme.typography.titleText
+            font.weight: Font.Bold
+            wrapMode: Text.WordWrap
+        }
+
+        LogosText {
+            Layout.fillWidth: true
+            text: "Review the node configuration below, then click Validate."
+            font.pixelSize: Theme.typography.panelTitleText
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    SettingsForm {
+        id: form
+        objectName: "configEditor"
+
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.minimumHeight: 200
+        Layout.preferredHeight: 200
+
         backend: root.backend
-        spacing: Theme.spacing.medium
+        onboarding: true
 
-        Column {
-            Layout.fillHeight: false
+        Component.onCompleted: form.load()
+    }
 
-            LogosText {
-                text: "Advanced Configuration"
-                font.pixelSize: Theme.typography.titleText
-                font.weight: Font.Bold
-            }
+    footer: LogosButtonRow {
+        Layout.fillWidth: true
 
-            LogosText {
-                text: "Review the node configuration below, then click Validate."
-                font.pixelSize: Theme.typography.panelTitleText
-            }
+        leftActions: LogosButton {
+            radius: Theme.spacing.radiusLarge
+            text: "Back"
+            onClicked: root.back()
         }
 
-        SettingsForm {
-            id: form
-            objectName: "configEditor"
-
-            Layout.fillWidth: true
-            // Bounded like the editor it replaces: the container is centred and
-            // has no height of its own, so filling would push past the frame.
-            Layout.fillHeight: false
-            Layout.preferredHeight: 350
-
-            backend: root.backend
-            onboarding: true
-
-            Component.onCompleted: form.load()
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.spacing.medium
-
-            LogosButton {
-                radius: Theme.spacing.radiusLarge
-                text: "Back"
-                onClicked: root.back()
-                leadingIcon.source: LogosIcons.arrowLeft
-                leadingIcon.color: Theme.palette.text
-                leadingIcon.brightness: 1.0
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            LogosButton {
-                radius: Theme.spacing.radiusLarge
-                text: "Validate"
-                variant: LogosButton.Variant.Primary
-                enabled: form.valid
-                trailingIcon.source: LogosIcons.arrowRight
-                trailingIcon.color: Theme.palette.text
-                trailingIcon.brightness: 1.0
-                onClicked: {
-                    form.save()
-                    root.completed()
-                }
+        rightActions: LogosButton {
+            radius: Theme.spacing.radiusLarge
+            text: "Validate"
+            variant: LogosButton.Variant.Primary
+            enabled: form.valid
+            onClicked: {
+                form.save()
+                root.completed()
             }
         }
     }
