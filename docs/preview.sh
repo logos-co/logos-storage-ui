@@ -5,15 +5,17 @@
 # The storage-ui doc-tests are internal (not published), so this only runs a spec
 # and produces its standalone report — there is no docs site to serve.
 #
-#   ./docs/preview.sh --doctest-config     # run the config-refresh doc-test
+#   ./docs/preview.sh --doctest-app        # run the onboarding and upload doc-test
+#   ./docs/preview.sh --doctest-naming     # run the naming doc-test
 #
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 case "${1:-}" in
-  --doctest-config) SPEC=storage-ui-config.test.yaml ;;
+  --doctest-app) SPEC=storage-ui-app.test.yaml ;;
+  --doctest-naming) SPEC=storage-ui-naming.test.yaml ;;
   *)
-    echo "Usage: $0 --doctest-config" >&2
+    echo "Usage: $0 --doctest-app | --doctest-naming" >&2
     exit 2
     ;;
 esac
