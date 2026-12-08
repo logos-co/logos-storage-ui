@@ -1,0 +1,26 @@
+name: storage-ui UI tests
+
+# Runs tests/*.mjs headless in Basecamp's standalone mode, against the real
+# storage module: `nix run .#ui-tests` fetches Basecamp at run time.
+
+on:
+  pull_request:
+    branches: [master, main]
+  push:
+    branches: [master, main]
+
+concurrency:
+  group: ui-tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-tests:
+    name: UI tests (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: logos-co/setup-nix-cache-action@v1
+        with:
+          attic-token-ci: ${{ secrets.ATTIC_TOKEN_CI }}
+      # As in logos-package-manager-ui: the uncached closure exhausts the hosted runner otherwise.
+      - run: nix run .#ui-tests --max-jobs 2 --cores 2
