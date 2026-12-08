@@ -41,7 +41,7 @@ prerequisites:
 
     Verify: `nix flake --help >/dev/null 2>&1 && echo "Flakes enabled"`
   - "**`jq`** on your `PATH`. Verify: `jq --version`"
-  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`. Its settings are in the QSettings ini file `~/.config/Logos/LogosStandalone.conf`."
+  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`. Its settings are in the QSettings ini file `~/.config/Logos/LogosBasecampStandalone.conf`."
 
 sections:
   - title: "Build the tools"
@@ -140,12 +140,12 @@ sections:
           mkdir -p /tmp/storage-ui-naming-data
 
           mkdir -p "$HOME/.config/Logos"
-          cat > "$HOME/.config/Logos/LogosStandalone.conf" <<'EOF'
+          cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
           [Storage]
           onboardingCompleted=true
           EOF
 
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           rm -rf "$base"
           mkdir -p "$base/doctest"
           cat > "$base/doctest/config.json" <<EOF
@@ -267,7 +267,7 @@ sections:
           It reads the name key and the dataset CID of `catalog` from the settings file of the app.
         run: |
           set -eu
-          CONF="$HOME/.config/Logos/LogosStandalone.conf"
+          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
           awk '/^\[PublishedNames\]/ { s = 1; next } /^\[/ { s = 0 } s && /^entries=/ { sub(/^entries=/, ""); print }' "$CONF" \
             | sed 's/^"//; s/"$//; s/\\"/"/g' > published-names.json
           jq . published-names.json
@@ -488,7 +488,7 @@ sections:
           The settings of the app have the new dataset CID for `catalog`, with the same name key.
         run: |
           set -eu
-          CONF="$HOME/.config/Logos/LogosStandalone.conf"
+          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
           awk '/^\[PublishedNames\]/ { s = 1; next } /^\[/ { s = 0 } s && /^entries=/ { sub(/^entries=/, ""); print }' "$CONF" \
             | sed 's/^"//; s/"$//; s/\\"/"/g' > published-names-2.json
           jq . published-names-2.json
@@ -606,12 +606,12 @@ sections:
           mkdir -p /tmp/storage-ui-naming-data-2
           rm -f "$HOME/shared-by-b.txt"
 
-          cat > "$HOME/.config/Logos/LogosStandalone.conf" <<'EOF'
+          cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
           [Storage]
           onboardingCompleted=true
           EOF
 
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           rm -rf "$base"
           mkdir -p "$base/doctest"
           cat > "$base/doctest/config.json" <<EOF

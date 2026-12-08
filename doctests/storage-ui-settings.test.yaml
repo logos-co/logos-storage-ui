@@ -4,9 +4,9 @@ release: ""
 
 intro: |
   The Settings popup edits the node config field by field. The next node start
-  writes it to `config.json` in the Storage Module's folder. With the standalone
-  app on Linux, it is
-  `~/.local/share/Logos/LogosStandalone/module_data/storage_module/<id>/config.json`.
+  writes it to `config.json` in the Storage Module's folder. Run standalone, the
+  app keeps it in the directory it starts from, at
+  `.logos-basecamp-dev/module_data/storage_module/<id>/config.json`.
 
   This test drives the popup through the QML inspector and asserts, for every
   editable setting, that the value lands on the right key with the right type,
@@ -29,7 +29,7 @@ prerequisites:
     ```
 
     Verify: `nix flake --help >/dev/null 2>&1 && echo "Flakes enabled"`
-  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`, so no display is required. The returning-user state is seeded through the Linux QSettings ini file (`~/.config/Logos/LogosStandalone.conf`)."
+  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`, so no display is required. The returning-user state is seeded through the Linux QSettings ini file (`~/.config/Logos/LogosBasecampStandalone.conf`)."
   - "**`jq`** on your `PATH` — used to assert the saved config. Verify: `jq --version`"
 
 sections:
@@ -56,7 +56,7 @@ sections:
         # The config is at the current version: an older one gets the
         # module's data-dir.
         run: |
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           rm -rf "$base"
           mkdir -p "$base/doctest"
 
@@ -64,7 +64,7 @@ sections:
           mkdir -p /tmp/storage-ui-settings-data
 
           mkdir -p "$HOME/.config/Logos"
-          cat > "$HOME/.config/Logos/LogosStandalone.conf" <<'EOF'
+          cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
           [Storage]
           onboardingCompleted=true
           EOF
@@ -84,7 +84,7 @@ sections:
       - title: "Confirm the starting values"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq -r '."log-level"' "$cfg")" = "info"
@@ -280,7 +280,7 @@ sections:
       - title: "Log level, ports and network"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
           echo "saved config:"
           jq . "$cfg"
@@ -294,7 +294,7 @@ sections:
       - title: "The storage quota is written in bytes"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq '."storage-quota"' "$cfg")" = "8589934592"
@@ -305,7 +305,7 @@ sections:
       - title: "The bootstrap records are written as a list"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq '."bootstrap-node" | length' "$cfg")" = "2"
@@ -317,7 +317,7 @@ sections:
       - title: "The AutoNAT interval is written as typed"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq -r '."nat-schedule-interval"' "$cfg")" = "5m"
@@ -327,7 +327,7 @@ sections:
       - title: "The NAT mode and the external IP are joined into one value"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq -r '.nat' "$cfg")" = "extip:203.0.113.7"
@@ -337,7 +337,7 @@ sections:
       - title: "The keys left alone survived the save"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq -r '."data-dir"' "$cfg")" = "/tmp/storage-ui-settings-data"
@@ -462,7 +462,7 @@ sections:
       - title: "The config is unchanged by reopening"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq -r '."log-level"' "$cfg")" = "trace"
@@ -486,7 +486,7 @@ sections:
         # No data-dir: the refresh puts the data in the module's folder.
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
           rm -rf "$base/doctest/data"
 
@@ -627,7 +627,7 @@ sections:
           set -e
           # Without set -e the block exits on the trailing echo, so a failing
           # test above would pass unnoticed.
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
           echo "saved config:"
           jq . "$cfg"
@@ -693,7 +693,7 @@ sections:
       - title: "Go back to the test network"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
           jq '.network = "logos.test"' "$cfg" > "$cfg.tmp"
           mv "$cfg.tmp" "$cfg"
@@ -704,7 +704,7 @@ sections:
       - title: "Note the listen port on disk"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           jq '."listen-port"' "$base/doctest/config.json" > /tmp/storage-ui-settings-port
           test "$(cat /tmp/storage-ui-settings-port)" != "8700"
 
@@ -764,7 +764,7 @@ sections:
       - title: "The port on disk did not change"
         run: |
           set -e
-          base="${XDG_DATA_HOME:-$HOME/.local/share}/Logos/LogosStandalone/module_data/storage_module"
+          base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           cfg="$base/doctest/config.json"
 
           test "$(jq '."listen-port"' "$cfg")" = "$(cat /tmp/storage-ui-settings-port)"

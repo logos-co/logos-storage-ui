@@ -19,8 +19,8 @@ if grep -qE '^variants/(linux|darwin)' <<<"$names"; then
   exit 1
 fi
 
-# The replica factory is not referenced at link time, so nothing else catches its absence.
-for want in storage_ui_plugin.dll storage_ui_replica_factory.dll; do
+# The backend runs as the core module storage_ui_backend ("backend": "module").
+for want in storage_ui_backend_plugin.dll; do
   grep -q "^variants/windows-x86_64/${want}$" <<<"$names" || { echo "::error::${want} missing from the payload"; exit 1; }
 done
 

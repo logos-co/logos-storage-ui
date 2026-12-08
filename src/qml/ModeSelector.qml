@@ -2,102 +2,101 @@ import QtQuick
 import QtQuick.Layouts
 import Logos.Theme
 import Logos.Controls
-import Logos.Icons
+import Logos.Layouts
 
 OnBoardingLayout {
     id: root
 
     signal completed(bool isGuide)
 
-    property var backend: MockBackend
     property int selectedMode: 0
 
     // The guided path writes defaultConfigJson, which stays empty until the
     // replica has synced.
     readonly property bool backendReady: !!(root.backend && root.backend.defaultConfigJson)
 
-    OnBoardingContainer {
-        backend: root.backend
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 0
 
-        Column {
-            LogosText {
-                text: "Network Configuration"
-                font.pixelSize: Theme.typography.titleText
-                font.weight: Font.Bold
-            }
-
-            LogosText {
-                text: "How would you like to set up your node?"
-                font.pixelSize: Theme.typography.panelTitleText
-            }
-        }
-
-        Item {
-            Layout.preferredHeight: Theme.spacing.medium
-        }
-
-        RowLayout {
+        LogosText {
             Layout.fillWidth: true
-            spacing: Theme.spacing.medium
-
-            OnBoardingCard {
-                objectName: "guidedCard"
-                Layout.fillWidth: true
-                title: "Guided"
-                description: "Step-by-step guided wizard to setup your node with the appropriate settings."
-                icon: GuideIcon {}
-                selected: root.selectedMode == 0
-                onCardSelected: root.selectedMode = 0
-            }
-
-            OnBoardingCard {
-                objectName: "advancedCard"
-                Layout.fillWidth: true
-                title: "Advanced"
-                description: "Manual JSON configuration for experienced users."
-                icon: AdvancedIcon {}
-                selected: root.selectedMode == 1
-                onCardSelected: root.selectedMode = 1
-            }
+            text: "Network Configuration"
+            font.pixelSize: Theme.typography.titleText
+            font.weight: Font.Bold
+            wrapMode: Text.WordWrap
         }
 
-        RowLayout {
+        LogosText {
             Layout.fillWidth: true
+            text: "How would you like to set up your node?"
+            font.pixelSize: Theme.typography.panelTitleText
+            wrapMode: Text.WordWrap
+        }
+    }
 
-            ColumnLayout {
-                Layout.fillWidth: true
+    Item {
+        Layout.preferredHeight: Theme.spacing.medium
+    }
 
-                LogosText {
-                    text: "Logos Storage is a decentralised data storage protocol, created so the world community can preserve its most important knowledge without risk of censorship."
-                    font.pixelSize: Theme.typography.secondaryText
-                    font.family: Theme.typography.mono
-                    color: Theme.palette.textMuted
-                    Layout.preferredWidth: 400
-                    wrapMode: Text.WordWrap
-                }
+    LogosCardGrid {
+        id: cards
 
-                Item {
-                    Layout.fillWidth: true
-                }
+        Layout.fillWidth: true
+        minimumCellWidth: 240
+        spacing: Theme.spacing.medium
 
-                LogosText {
-                    text: "Legal Disclaimer"
-                    font.pixelSize: Theme.typography.secondaryText
-                    color: Theme.palette.primary
-                    font.family: Theme.typography.mono
-                }
-            }
+        OnBoardingCard {
+            objectName: "guidedCard"
+            stacked: cards.columns === 1
+            title: "Guided"
+            description: "Step-by-step guided wizard to setup your node with the appropriate settings."
+            icon: GuideIcon {}
+            selected: root.selectedMode == 0
+            onCardSelected: root.selectedMode = 0
+        }
 
-            LogosButton {
-                radius: Theme.spacing.radiusLarge
-                enabled: root.backendReady
-                text: "Continue"
-                variant: LogosButton.Variant.Primary
-                trailingIcon.source: LogosIcons.arrowRight
-                trailingIcon.color: Theme.palette.text
-                trailingIcon.brightness: 1.0
-                onClicked: root.completed(root.selectedMode === 0)
-            }
+        OnBoardingCard {
+            objectName: "advancedCard"
+            stacked: cards.columns === 1
+            title: "Advanced"
+            description: "Manual JSON configuration for experienced users."
+            icon: AdvancedIcon {}
+            selected: root.selectedMode == 1
+            onCardSelected: root.selectedMode = 1
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+
+        LogosText {
+            text: "Logos Storage is a decentralised data storage protocol, created so the world community can preserve its most important knowledge without risk of censorship."
+            font.pixelSize: Theme.typography.secondaryText
+            font.family: Theme.typography.mono
+            color: Theme.palette.textMuted
+            Layout.fillWidth: true
+            Layout.maximumWidth: 400
+            wrapMode: Text.WordWrap
+        }
+
+        LogosText {
+            text: "Legal Disclaimer"
+            font.pixelSize: Theme.typography.secondaryText
+            color: Theme.palette.primary
+            font.family: Theme.typography.mono
+        }
+    }
+
+    footer: LogosButtonRow {
+        Layout.fillWidth: true
+
+        rightActions: LogosButton {
+            radius: Theme.spacing.radiusLarge
+            enabled: root.backendReady
+            text: "Continue"
+            variant: LogosButton.Variant.Primary
+            onClicked: root.completed(root.selectedMode === 0)
         }
     }
 }
