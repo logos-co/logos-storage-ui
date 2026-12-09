@@ -57,6 +57,7 @@ LogosFrame {
 
         LogosTextField {
             id: cidInput
+            objectName: "fetchField"
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             placeholderText: "CID or name key"

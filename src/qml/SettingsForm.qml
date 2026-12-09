@@ -458,6 +458,7 @@ ScrollView {
 
         // Save is blocked while this shows: say why.
         LogosText {
+            objectName: "bootstrapJsonError"
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.small
             visible: !blob.bodyValid

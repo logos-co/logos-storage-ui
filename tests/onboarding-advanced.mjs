@@ -116,11 +116,11 @@ test("onboarding advanced: the first start wrote what the form showed", async ()
   const cfg = JSON.parse(readFileSync(configFile, "utf8"));
   expectEqual(cfg["nat-schedule-interval"], "30s", "nat-schedule-interval");
   expectEqual(cfg.network, "logos.test", "network");
-  expectEqual("bootstrap-node" in cfg, false, "bootstrap-node written");
-  expectEqual("dht-mix-proxy" in cfg, false, "dht-mix-proxy written");
-  expectEqual("mix-pool-json" in cfg, false, "mix-pool-json written");
+  expectEqual(cfg["bootstrap-node"], undefined, "bootstrap-node");
+  expectEqual(cfg["dht-mix-proxy"], undefined, "dht-mix-proxy");
+  expectEqual(cfg["mix-pool-json"], undefined, "mix-pool-json");
   // "auto" carries no key: not every module version accepts it spelled out.
-  expectEqual("nat" in cfg, false, "nat written");
+  expectEqual(cfg.nat, undefined, "nat");
 });
 
 run();

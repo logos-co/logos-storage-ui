@@ -7,11 +7,12 @@ const root = process.env.LOGOS_QT_MCP || new URL("../result-mcp", import.meta.ur
 const { test, run } = await import(resolve(root, "test-framework/framework.mjs"));
 
 const userDir = process.env.BASECAMP_TEST_USER_DIR;
-if (!userDir) throw new Error("BASECAMP_TEST_USER_DIR is not set: run this file with `nix run .#ui-tests`");
 
-// The module reads ~/.logos_storage when its own folder has no config, then
-// moves the data and removes that file: the app gets a HOME of its own, so the
-// real one is left alone.
+if (!userDir) {
+  throw new Error("BASECAMP_TEST_USER_DIR is not set: run this file with `nix run .#ui-tests`");
+}
+
+// A HOME of its own, so the module leaves the real ~/.logos_storage alone.
 process.env.HOME = join(userDir, "home");
 mkdirSync(process.env.HOME, { recursive: true });
 
@@ -22,22 +23,33 @@ const configFile = join(moduleDir, "config.json");
 mkdirSync(moduleDir, { recursive: true });
 
 function expectEqual(actual, expected, what) {
-  if (JSON.stringify(actual) !== JSON.stringify(expected))
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
 }
 
 // Evaluated in the context of the object, so the ids of its file resolve.
 async function evalOn(app, objectName, expression) {
   const match = ((await app.findByProperty("objectName", objectName)).matches ?? [])[0];
-  if (!match) throw new Error(`no ${objectName}`);
+
+  if (!match) {
+    throw new Error(`no ${objectName}`);
+  }
+
   const res = await app.inspector.send("evaluate", { objectId: match.id, expression });
-  if (res.error) throw new Error(res.error);
+
+  if (res.error) {
+    throw new Error(res.error);
+  }
+
   return res.result;
 }
 
 async function until(app, objectName, expression, what, timeout = 60000) {
   await app.waitFor(async () => {
-    if (await evalOn(app, objectName, expression) !== true) throw new Error("not yet");
+    if (await evalOn(app, objectName, expression) !== true) {
+      throw new Error("not yet");
+    }
   }, { timeout, interval: 500, description: what });
 }
 

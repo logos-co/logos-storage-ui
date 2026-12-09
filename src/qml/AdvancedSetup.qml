@@ -58,6 +58,7 @@ OnBoardingLayout {
         }
 
         rightActions: LogosButton {
+            objectName: "validateButton"
             radius: Theme.spacing.radiusLarge
             text: "Validate"
             variant: LogosButton.Variant.Primary

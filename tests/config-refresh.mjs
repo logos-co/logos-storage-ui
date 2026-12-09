@@ -11,11 +11,12 @@ const root = process.env.LOGOS_QT_MCP || new URL("../result-mcp", import.meta.ur
 const { test, run } = await import(resolve(root, "test-framework/framework.mjs"));
 
 const userDir = process.env.BASECAMP_TEST_USER_DIR;
-if (!userDir) throw new Error("BASECAMP_TEST_USER_DIR is not set: run this file with `nix run .#ui-tests`");
 
-// The module reads ~/.logos_storage when its own folder has no config, then
-// moves the data and removes that file: the app gets a HOME of its own, so the
-// real one is left alone.
+if (!userDir) {
+  throw new Error("BASECAMP_TEST_USER_DIR is not set: run this file with `nix run .#ui-tests`");
+}
+
+// A HOME of its own, so the module leaves the real ~/.logos_storage alone.
 process.env.HOME = join(userDir, "home");
 const legacyDir = join(process.env.HOME, ".logos_storage");
 const legacyConfig = join(legacyDir, "config.json");
@@ -51,22 +52,33 @@ function readConfig() {
 }
 
 function expectEqual(actual, expected, what) {
-  if (JSON.stringify(actual) !== JSON.stringify(expected))
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
 }
 
 // Evaluated in the context of the object, so the ids of its file resolve.
 async function evalOn(app, objectName, expression) {
   const match = ((await app.findByProperty("objectName", objectName)).matches ?? [])[0];
-  if (!match) throw new Error(`no ${objectName}`);
+
+  if (!match) {
+    throw new Error(`no ${objectName}`);
+  }
+
   const res = await app.inspector.send("evaluate", { objectId: match.id, expression });
-  if (res.error) throw new Error(res.error);
+
+  if (res.error) {
+    throw new Error(res.error);
+  }
+
   return res.result;
 }
 
 async function until(app, objectName, expression, what, timeout = 60000) {
   await app.waitFor(async () => {
-    if (await evalOn(app, objectName, expression) !== true) throw new Error("not yet");
+    if (await evalOn(app, objectName, expression) !== true) {
+      throw new Error("not yet");
+    }
   }, { timeout, interval: 500, description: what });
 }
 
@@ -78,10 +90,27 @@ async function openDashboard(app) {
     "settings.onboardingCompleted || stackView.replace(null, storageComponent, StackView.Immediate), true");
 }
 
+// A real mouse click at the centre of the object, as a user's. Off screen, it
+// does nothing.
+async function clickOn(app, property, value) {
+  const match = ((await app.findByProperty(property, value)).matches ?? [])[0];
+
+  if (!match) {
+    throw new Error(`no ${property} ${value}`);
+  }
+
+  const res = await app.inspector.send("click", { objectId: match.id });
+
+  if (res.error) {
+    throw new Error(res.error);
+  }
+}
+
+// Through the Node card's button, as a user does.
 async function restartNode(app) {
-  await evalOn(app, "storageRoot", "d.backend.stop(), true");
+  await clickOn(app, "text", "Stop");
   await until(app, "storageRoot", "d.backend.status === StorageBackend.Stopped", "the node stopped");
-  await evalOn(app, "storageRoot", "d.backend.start(), true");
+  await clickOn(app, "text", "Start");
   await until(app, "storageRoot", "d.backend.status === StorageBackend.Running", "the node running again");
 }
 
@@ -92,7 +121,7 @@ test("config refresh: the node runs on the refreshed config", async (app) => {
 
 test("config refresh: the default network replaces the legacy bootstrap nodes, the config is versioned", async () => {
   const cfg = readConfig();
-  expectEqual("bootstrap-node" in cfg, false, "bootstrap-node kept");
+  expectEqual(cfg["bootstrap-node"], undefined, "bootstrap-node");
   expectEqual(cfg.network, "logos.test", "network");
   expectEqual(cfg["config-version"], 6, "config-version");
 });
@@ -101,16 +130,16 @@ test("config refresh: the AutoNAT interval is filled in, the obsolete keys are d
   const cfg = readConfig();
   expectEqual(cfg["nat-schedule-interval"], "60s", "nat-schedule-interval");
   // The node only accepts "auto" or "extip:<IP>": it runs on its own default.
-  expectEqual("nat" in cfg, false, "nat kept");
+  expectEqual(cfg.nat, undefined, "nat");
   // Discovery moved to the libp2p DHT: there is no UDP port left.
-  expectEqual("disc-port" in cfg, false, "disc-port kept");
+  expectEqual(cfg["disc-port"], undefined, "disc-port");
 });
 
 test("config refresh: Mix is enabled, with no relay in the file", async () => {
   const cfg = readConfig();
   expectEqual(cfg["mix-enabled"], true, "mix-enabled");
-  expectEqual("dht-mix-proxy" in cfg, false, "dht-mix-proxy kept");
-  expectEqual("mix-pool-json" in cfg, false, "mix-pool-json kept");
+  expectEqual(cfg["dht-mix-proxy"], undefined, "dht-mix-proxy");
+  expectEqual(cfg["mix-pool-json"], undefined, "mix-pool-json");
 });
 
 test("config refresh: the values come from the file", async () => {

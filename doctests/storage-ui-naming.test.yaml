@@ -534,6 +534,71 @@ sections:
         expect_contains:
           - "OK: B resolved catalog to the second file and downloaded it"
 
+      # A step of its own: a ui_test caps all its actions at 120 s, and the serve above takes 80 s.
+      - title: "Change the dataset of catalog, then unpublish it"
+        ui_test:
+          launch: "nix run github:logos-co/logos-storage-ui{release}"
+          qt_mcp: "result-mcp"
+          build_timeout: 7200
+          launch_timeout: 1800
+          tests:
+            - name: "The node is running"
+              action: wait_for
+              texts: ["Stop"]
+              timeout: 30000
+
+            - name: "Open the Names tab"
+              action: call_method
+              find_by: "objectName"
+              find_value: "namesTab"
+              method: "clicked"
+
+            - name: "Click Change dataset on catalog"
+              action: call_method
+              find_by: "objectName"
+              find_value: "changeDatasetButton_catalog"
+              method: "clicked"
+
+            - name: "The popup opens on catalog"
+              action: expect_property
+              find_value: "nameLabelInput"
+              property: "text"
+              value: "catalog"
+              text: |
+                Change dataset opens the same popup as the globe of a row,
+                with the name already typed.
+
+            - name: "Close the popup"
+              action: call_method
+              find_value: "nameTargetPopup"
+              method: "close"
+
+            - name: "Unpublish catalog"
+              action: call_method
+              find_by: "objectName"
+              find_value: "unpublishButton_catalog"
+              method: "clicked"
+
+            - name: "The Names tab is empty"
+              action: wait_for
+              texts: ["No names yet. Use New name to give a dataset a name."]
+              timeout: 30000
+              screenshot: "storage-ui-name-unpublished.png"
+
+            - name: "Let the app save its settings"
+              action: sleep
+              ms: 2000
+
+      - title: "The app no longer keeps catalog"
+        run: |
+          set -e
+          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
+          test -f "$CONF"
+          if grep -q catalog "$CONF"; then exit 1; fi
+          echo "OK: catalog is unpublished"
+        expect_contains:
+          - "OK: catalog is unpublished"
+
   - title: "B publishes a name, the app fetches it"
     step: true
     text: |
