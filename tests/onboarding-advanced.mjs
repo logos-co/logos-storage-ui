@@ -1,0 +1,126 @@
+// The advanced onboarding opens the settings form on the defaults. What the
+// user edits there is what the first start writes to config.json. Run with
+// `nix run .#ui-tests`.
+import { mkdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const root = process.env.LOGOS_QT_MCP || new URL("../result-mcp", import.meta.url).pathname;
+const { test, run } = await import(resolve(root, "test-framework/framework.mjs"));
+
+const userDir = process.env.BASECAMP_TEST_USER_DIR;
+
+if (!userDir) {
+  throw new Error("BASECAMP_TEST_USER_DIR is not set: run this file with `nix run .#ui-tests`");
+}
+
+// A HOME and a Qt config of its own: the real ~/.logos_storage and ~/.config stay as they are.
+process.env.HOME = join(userDir, "home");
+process.env.XDG_CONFIG_HOME = join(process.env.HOME, ".config");
+mkdirSync(process.env.HOME, { recursive: true });
+const settingsFile = join(process.env.XDG_CONFIG_HOME, "Logos", "LogosBasecampStandalone.conf");
+
+// The host gives the module the first folder it finds under
+// module_data/storage_module: creating "test" fixes the path.
+const moduleDir = join(userDir, "module_data", "storage_module", "test");
+const configFile = join(moduleDir, "config.json");
+mkdirSync(moduleDir, { recursive: true });
+
+function expectEqual(actual, expected, what) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+// Evaluated in the context of the object, so the ids of its file resolve.
+async function evalOn(app, objectName, expression) {
+  const match = ((await app.findByProperty("objectName", objectName)).matches ?? [])[0];
+
+  if (!match) {
+    throw new Error(`no ${objectName}`);
+  }
+
+  const res = await app.inspector.send("evaluate", { objectId: match.id, expression });
+
+  if (res.error) {
+    throw new Error(res.error);
+  }
+
+  return res.result;
+}
+
+async function until(app, objectName, expression, what, timeout = 60000) {
+  await app.waitFor(async () => {
+    if (await evalOn(app, objectName, expression) !== true) {
+      throw new Error("not yet");
+    }
+  }, { timeout, interval: 500, description: what });
+}
+
+// The onboarding buttons have no objectName. clicked() runs the handler even on
+// a disabled button: refuse it, as a click would do nothing.
+async function clickText(app, text) {
+  const match = ((await app.findByProperty("text", text)).matches ?? [])[0];
+
+  if (!match) {
+    throw new Error(`no "${text}" button`);
+  }
+
+  const res = await app.inspector.send("evaluate", { objectId: match.id, expression: "enabled && (clicked(), true)" });
+
+  if (res.error) {
+    throw new Error(res.error);
+  }
+
+  if (res.result !== true) {
+    throw new Error(`"${text}" is disabled`);
+  }
+}
+
+// The app writes its settings to disk after a short delay.
+async function untilSettings(app, line, what) {
+  await app.waitFor(async () => {
+    if (!readFileSync(settingsFile, "utf8").split("\n").includes(line)) {
+      throw new Error("not yet");
+    }
+  }, { timeout: 5000, interval: 500, description: what });
+}
+
+test("onboarding advanced: the app opens on the onboarding wizard", async (app) => {
+  await until(app, "storageRoot", "!!d.backend && !!d.backend.defaultConfigJson", "the backend");
+  await until(app, "advancedCard", "visible", "the onboarding wizard", 5000);
+});
+
+test("onboarding advanced: Continue opens the form on the defaults", async (app) => {
+  await evalOn(app, "advancedCard", "cardSelected(), true");
+  await clickText(app, "Continue");
+  await until(app, "configEditor", "loadedOnce", "the configuration form", 5000);
+});
+
+test("onboarding advanced: Validate leads to the folder step", async (app) => {
+  await evalOn(app, "natIntervalField", "text = '30s', true");
+  await clickText(app, "Validate");
+  await until(app, "downloadFolderContinue", "visible", "the folder step", 5000);
+});
+
+test("onboarding advanced: finishing the onboarding opens the dashboard and starts the node", async (app) => {
+  await evalOn(app, "downloadFolderContinue", "clicked(), true");
+  await until(app, "settingsButton", "visible", "the dashboard", 5000);
+  await until(app, "storageRoot", "d.backend.status === StorageBackend.Running", "the node running");
+});
+
+test("onboarding advanced: the onboarding is saved as completed", async (app) => {
+  await untilSettings(app, "onboardingCompleted=true", "the onboarding saved");
+});
+
+test("onboarding advanced: the first start wrote what the form showed", async () => {
+  const cfg = JSON.parse(readFileSync(configFile, "utf8"));
+  expectEqual(cfg["nat-schedule-interval"], "30s", "nat-schedule-interval");
+  expectEqual(cfg.network, "logos.test", "network");
+  expectEqual("bootstrap-node" in cfg, false, "bootstrap-node written");
+  expectEqual("dht-mix-proxy" in cfg, false, "dht-mix-proxy written");
+  expectEqual("mix-pool-json" in cfg, false, "mix-pool-json written");
+  // "auto" carries no key: not every module version accepts it spelled out.
+  expectEqual("nat" in cfg, false, "nat written");
+});
+
+run();

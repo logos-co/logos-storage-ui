@@ -101,7 +101,7 @@ Current specs:
 
 | Spec | What it checks |
 |------|----------------|
-| `storage-ui-app.test.yaml` | Walk both onboarding paths, then upload from the dashboard. |
+| `storage-ui-app.test.yaml` | Walk the guided onboarding, then upload from the dashboard. |
 | `storage-ui-naming.test.yaml` | Publish a name from the app, move it to a second file, and a second node resolves it each time and downloads the file. |
 
 ### Local preview
