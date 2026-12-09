@@ -123,7 +123,8 @@ test("onboarding restart: Restart onboarding stops the node and opens the wizard
   await until(app, "restartOnboardingButton", "visible", "the debug popup", 5000);
   await evalOn(app, "restartOnboardingButton", "clicked(), true");
   await until(app, "guidedCard", "visible", "the onboarding wizard", 30000);
-  await until(app, "storageRoot", "d.backend.status === StorageBackend.Stopped", "the node stopped", 5000);
+  // Once stopped, the node is destroyed.
+  await until(app, "storageRoot", "d.backend.status === StorageBackend.Destroyed", "the node stopped", 5000);
 });
 
 test("onboarding restart: the onboarding is saved as not completed", async (app) => {

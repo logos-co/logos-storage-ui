@@ -96,7 +96,8 @@ async function clickOn(app, property, value) {
 // Through the Node card's button, as a user does.
 async function restartNode(app) {
   await clickOn(app, "text", "Stop");
-  await until(app, "storageRoot", "d.backend.status === StorageBackend.Stopped", "the node stopped");
+  // Once stopped, the node is destroyed.
+  await until(app, "storageRoot", "d.backend.status === StorageBackend.Destroyed", "the node stopped");
   await clickOn(app, "text", "Start");
   await until(app, "storageRoot", "d.backend.status === StorageBackend.Running", "the node running again");
 }

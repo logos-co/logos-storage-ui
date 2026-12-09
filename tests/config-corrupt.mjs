@@ -1,5 +1,5 @@
 // A config.json that is not JSON stops the start: the app reports the error,
-// the node stays stopped and the file is left for the user to fix. Run with
+// no node is created and the file is left for the user to fix. Run with
 // `nix run .#ui-tests`.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -69,8 +69,9 @@ test("config corrupt: the start fails and the error is reported", async (app) =>
   await until(app, "errorToast", "shown && title === 'Error'", "the error toast", 10000);
 });
 
-test("config corrupt: the node stays stopped", async (app) => {
-  await until(app, "storageRoot", "d.backend.status === StorageBackend.Stopped", "the node stopped", 5000);
+test("config corrupt: no node is created", async (app) => {
+  // The backend keeps the status it starts with.
+  await until(app, "storageRoot", "d.backend.status === StorageBackend.Destroyed", "no node", 5000);
 });
 
 test("config corrupt: the file is left as it was", async () => {
