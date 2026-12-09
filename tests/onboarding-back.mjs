@@ -112,7 +112,8 @@ test("onboarding back: Back leaves the folder step for the choice of setup", asy
 
 test("onboarding back: going back neither completes the onboarding nor starts the node", async (app) => {
   await expectOn(app, "storageRoot", "settings.onboardingCompleted", false);
-  await expectOn(app, "storageRoot", "d.backend.status === StorageBackend.Stopped", true);
+  // The backend keeps the status it starts with.
+  await expectOn(app, "storageRoot", "d.backend.status === StorageBackend.Destroyed", true);
 });
 
 run();
