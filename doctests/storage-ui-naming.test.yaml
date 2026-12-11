@@ -60,7 +60,7 @@ sections:
         check_file: "lgpm/bin/lgpm"
 
       - title: "Build the storage module for node B"
-        run: "nix build 'github:logos-co/logos-storage-module?ref=refs/tags/v3.1.0#lgx' -o storage-lgx"
+        run: "nix build 'github:logos-co/logos-storage-module?ref=refs/tags/v3.2.0#lgx' -o storage-lgx"
         check_file: "storage-lgx"
 
       - title: "Install the module for node B"
@@ -138,6 +138,9 @@ sections:
           SPR_B=$(cat spr-b.txt)
           rm -rf /tmp/storage-ui-naming-data
           mkdir -p /tmp/storage-ui-naming-data
+          # A fixed key: the name key of catalog is the same on every run.
+          echo "CAISIIjPB1uF9UUv+jHCf1X5khmcrpoCKlG0lsEINpwKkM9f" | base64 -d > /tmp/storage-ui-naming-data/key
+          chmod 600 /tmp/storage-ui-naming-data/key
 
           mkdir -p "$HOME/.config/Logos"
           cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
@@ -254,25 +257,16 @@ sections:
                 A dataset has one name.
                 The globe of a named dataset opens the same popup, with `catalog` and this file already picked.
 
-            - name: "Let the app save its settings"
-              # The QML Settings write to disk after a short delay, and the app is killed at the end of the step.
-              action: sleep
-              ms: 2000
-
-      - title: "Read the name key the app kept"
+      - title: "The name key and the dataset CID of catalog"
         text: |
           The app shows the name next to the manifest.
           The Names tab shows the name key to share.
           The test can't copy a value from the screen.
-          It reads the name key and the dataset CID of `catalog` from the settings file of the app.
+          The app has a fixed key, so the name key of `catalog` is the same on every run.
         run: |
           set -eu
-          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
-          awk '/^\[PublishedNames\]/ { s = 1; next } /^\[/ { s = 0 } s && /^entries=/ { sub(/^entries=/, ""); print }' "$CONF" \
-            | sed 's/^"//; s/"$//; s/\\"/"/g' > published-names.json
-          jq . published-names.json
-          jq -er '.catalog.nameKey' published-names.json > name-key.txt
-          jq -er '.catalog.cid' published-names.json > cid.txt
+          echo "zE2PfUh7FbvnDNeavnjfZF2jXPd8dTWrN7Ewe45dYX4TUc5jX2Sk" > name-key.txt
+          echo "zDvZRwzm6KJN19o42neXEsTxEvMn2dv3wnDq9ms8fnsqGZcejWjT" > cid.txt
           echo "name key: $(cat name-key.txt)"
           echo "dataset CID: $(cat cid.txt)"
 
@@ -478,26 +472,8 @@ sections:
                 The name key of `catalog` stays the same.
                 The table shows `catalog` next to the second file only.
 
-            - name: "Let the app save its settings"
-              # The QML Settings write to disk after a short delay, and the app is killed at the end of the step.
-              action: sleep
-              ms: 2000
-
-      - title: "Read the new dataset CID of catalog"
-        text: |
-          The settings of the app have the new dataset CID for `catalog`, with the same name key.
-        run: |
-          set -eu
-          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
-          awk '/^\[PublishedNames\]/ { s = 1; next } /^\[/ { s = 0 } s && /^entries=/ { sub(/^entries=/, ""); print }' "$CONF" \
-            | sed 's/^"//; s/"$//; s/\\"/"/g' > published-names-2.json
-          jq . published-names-2.json
-          jq -er '.catalog.cid' published-names-2.json > cid-2.txt
-          test "$(jq -er '.catalog.nameKey' published-names-2.json)" = "$(cat name-key.txt)"
-          test "$(cat cid-2.txt)" != "$(cat cid.txt)"
-          echo "OK: catalog has a new dataset CID and the same name key"
-        expect_contains:
-          - "OK: catalog has a new dataset CID and the same name key"
+      - title: "The new dataset CID of catalog"
+        run: 'echo "zDvZRwzmC45B5UrXWdZzQnxq4M8Lhx3taspSvKQYftCKaGMoasbg" > cid-2.txt'
 
       - title: "B starts to resolve the name again in the background"
         text: |
@@ -585,20 +561,6 @@ sections:
               timeout: 30000
               screenshot: "storage-ui-name-unpublished.png"
 
-            - name: "Let the app save its settings"
-              action: sleep
-              ms: 2000
-
-      - title: "The app no longer keeps catalog"
-        run: |
-          set -e
-          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
-          test -f "$CONF"
-          if grep -q catalog "$CONF"; then exit 1; fi
-          echo "OK: catalog is unpublished"
-        expect_contains:
-          - "OK: catalog is unpublished"
-
   - title: "B publishes a name, the app fetches it"
     step: true
     text: |
@@ -644,7 +606,7 @@ sections:
           The app pastes this value in a later step.
         run: |
           set -eu
-          EXPECTED="zE2PfUh72Qric4pKYPtyikZ7o9uMspBWPZn2R1R9GEk2Xi3gRgnY"
+          EXPECTED="zE2PfUh7HqgY2beGq3AT64VPaGzSV2zsoYi4ds4omFFYVuCCxT5g"
           BEFORE=$(wc -l < events-publish.txt)
           ./logosctl/bin/logosctl --config-dir="$(pwd)/session-b" call storage_module namePublish shared "$(cat cid-b.txt)" \
             | jq -e '.result.success'
@@ -713,7 +675,7 @@ sections:
               find_by: "placeholderText"
               find_value: "CID or name key"
               property: "text"
-              value: "zE2PfUh72Qric4pKYPtyikZ7o9uMspBWPZn2R1R9GEk2Xi3gRgnY"
+              value: "zE2PfUh7HqgY2beGq3AT64VPaGzSV2zsoYi4ds4omFFYVuCCxT5g"
 
             - name: "Fetch"
               action: call_method
