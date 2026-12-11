@@ -101,15 +101,18 @@ Current specs:
 
 | Spec | What it checks |
 |------|----------------|
-| `storage-ui-config.test.yaml` | A config from an older build is refreshed by the Storage Module on startup. |
+| `storage-ui-app.test.yaml` | Walk the guided onboarding, then upload from the dashboard. |
+| `storage-ui-naming.test.yaml` | Publish a name from the app, move it to a second file, and a second node resolves it each time and downloads the file. |
 
 ### Local preview
 
 Run a spec and produce a browsable HTML report with `docs/preview.sh`:
 
 ```bash
-./docs/preview.sh --doctest-config
+./docs/preview.sh --doctest-app
 ```
+
+`--doctest-naming` runs `storage-ui-naming.test.yaml` instead.
 
 Artefacts land in `doctests/preview-outputs/`, the report is
 `doctests/preview-outputs/report.html`.

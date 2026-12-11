@@ -3,12 +3,22 @@
 // manifests are a table. Every test file shares one window size, so this
 // narrows the view and the overlay its dialogs open in. Run with
 // `nix run .#ui-tests`.
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const root = process.env.LOGOS_QT_MCP || new URL("../result-mcp", import.meta.url).pathname;
 const { test, run } = await import(resolve(root, "test-framework/framework.mjs"));
+
+const userDir = process.env.BASECAMP_TEST_USER_DIR;
+
+if (!userDir) {
+  throw new Error("BASECAMP_TEST_USER_DIR is not set: run this file with `nix run .#ui-tests`");
+}
+
+// A HOME of its own, so the module leaves the real ~/.logos_storage alone.
+process.env.HOME = join(userDir, "home");
+mkdirSync(process.env.HOME, { recursive: true });
 
 // A phone's width, less nothing: the view is the app's whole area.
 const PHONE = 360;
@@ -16,9 +26,17 @@ const PHONE = 360;
 // Evaluated in the context of the object, so the ids of its file resolve.
 async function evalOn(app, objectName, expression) {
   const match = ((await app.findByProperty("objectName", objectName)).matches ?? [])[0];
-  if (!match) throw new Error(`no ${objectName}`);
+
+  if (!match) {
+    throw new Error(`no ${objectName}`);
+  }
+
   const res = await app.inspector.send("evaluate", { objectId: match.id, expression });
-  if (res.error) throw new Error(res.error);
+
+  if (res.error) {
+    throw new Error(res.error);
+  }
+
   return res.result;
 }
 
@@ -26,30 +44,45 @@ async function evalOn(app, objectName, expression) {
 // dialog, the overlay's it opens in.
 const PAST_THE_EDGE = `(function () {
   var out = [];
+
   function walk(it, base, inside) {
-    if (!it || !it.visible || it.width <= 0 || it.opacity === 0) return;
+    if (!it || !it.visible || it.width <= 0 || it.opacity === 0) {
+      return;
+    }
+
     var right = it.mapToItem(base, 0, 0).x + it.width;
     var past = right > base.width + 1;
+
     if (past && inside) {
       out.push((it.objectName ? it.objectName + " " : "") + String(it).replace(/\\(0x.*$/, "")
                + " to " + Math.round(right) + " of " + Math.round(base.width));
       return;
     }
-    for (var i = 0; i < it.children.length; i++)
+
+    for (var i = 0; i < it.children.length; i++) {
       walk(it.children[i], base, !past);
+    }
   }
+
   walk(root, root, true);
-  for (var i = 0; i < Overlay.overlay.children.length; i++)
+
+  for (var i = 0; i < Overlay.overlay.children.length; i++) {
     walk(Overlay.overlay.children[i], Overlay.overlay, true);
+  }
+
   return JSON.stringify(out);
 })()`;
 
 // Laid out again after a change, then nothing past the edge.
 async function nothingPastTheEdge(app, what) {
   let past = [];
+
   await app.waitFor(async () => {
     past = JSON.parse(await evalOn(app, "storageRoot", PAST_THE_EDGE));
-    if (past.length) throw new Error(past.join(", "));
+
+    if (past.length) {
+      throw new Error(past.join(", "));
+    }
   }, { timeout: 5000, interval: 250, description: `${what} inside the view` });
 }
 
@@ -57,38 +90,65 @@ async function nothingPastTheEdge(app, what) {
 // are in view, at the bottom.
 const STEP_FITS = `(function () {
   function find(it, name) {
-    if (!it) return null;
-    if (it.objectName === name) return it;
+    if (!it) {
+      return null;
+    }
+
+    if (it.objectName === name) {
+      return it;
+    }
+
     for (var i = 0; i < it.children.length; i++) {
       var found = find(it.children[i], name);
-      if (found) return found;
+
+      if (found) {
+        return found;
+      }
     }
+
     return null;
   }
+
   var layout = stackView.currentItem;
   var sv = find(layout, "onboardingScroll"), footer = find(layout, "onboardingFooter");
-  if (!sv || !footer) return "no onboardingScroll or onboardingFooter";
+
+  if (!sv || !footer) {
+    return "no onboardingScroll or onboardingFooter";
+  }
+
   var f = sv.contentItem, step = f.contentItem.children[0].children[0];
   var stepBottom = Math.round(step.mapToItem(f.contentItem, 0, 0).y + step.height);
-  if (f.contentHeight < stepBottom)
+
+  if (f.contentHeight < stepBottom) {
     return "scrolls to " + Math.round(f.contentHeight) + " of " + stepBottom;
+  }
+
   var buttonsBottom = Math.round(footer.mapToItem(root, 0, 0).y + footer.height);
-  if (buttonsBottom > root.height + 1)
+
+  if (buttonsBottom > root.height + 1) {
     return "buttons end at " + buttonsBottom + " of " + Math.round(root.height);
+  }
+
   return "";
 })()`;
 
 async function stepFits(app, what) {
   let problem = "";
+
   await app.waitFor(async () => {
     problem = await evalOn(app, "storageRoot", STEP_FITS);
-    if (problem) throw new Error(problem);
+
+    if (problem) {
+      throw new Error(problem);
+    }
   }, { timeout: 5000, interval: 250, description: `${what}: scrolls to its end, buttons in view` });
 }
 
 async function until(app, objectName, expression, what, timeout = 60000) {
   await app.waitFor(async () => {
-    if (await evalOn(app, objectName, expression) !== true) throw new Error("not yet");
+    if (await evalOn(app, objectName, expression) !== true) {
+      throw new Error("not yet");
+    }
   }, { timeout, interval: 500, description: what });
 }
 
@@ -124,12 +184,14 @@ test("narrow width: the dashboard fits a phone, its manifests as cards", async (
   const dir = mkdtempSync(join(tmpdir(), "storage-narrow-"));
   const file = join(dir, "a-file-name-much-too-long-to-fit-on-a-phone-screen.txt");
   writeFileSync(file, "narrow width\n".repeat(100));
+
   try {
     await evalOn(app, "uploadDialog", `root.backend.uploadFile("file://${file}"), true`);
     await until(app, "deletePopup", "root.manifests.length > 0", "the upload listed", 30000);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+
   await until(app, "deletePopup", "manifestList.showingCards", "the manifests as cards", 5000);
   await nothingPastTheEdge(app, "the dashboard");
   await evalOn(app, "deletePopup", "viewTabs.currentIndex = 1, true");
@@ -141,19 +203,34 @@ test("narrow width: a failed fetch's error shows in full on its card", async (ap
   const error = "The node could not fetch the dataset: no provider answered within 30 seconds.";
   await evalOn(app, "deletePopup", `root.pending = [{ cid: "zDvZRwzkyuqanB5sug4Ai5dgXX7TFVGTYchDg3gpDCwzbNddg6JR",
                                                     status: "error", error: "${error}" }], true`);
+
   try {
     await app.waitFor(async () => {
       const shown = await evalOn(app, "deletePopup", `(function () {
         function walk(it) {
-          if (!it || !it.visible) return false;
-          if (it.text === "${error}" && it.truncated === false && it.width > 0) return true;
-          for (var i = 0; i < it.children.length; i++)
-            if (walk(it.children[i])) return true;
+          if (!it || !it.visible) {
+            return false;
+          }
+
+          if (it.text === "${error}" && it.truncated === false && it.width > 0) {
+            return true;
+          }
+
+          for (var i = 0; i < it.children.length; i++) {
+            if (walk(it.children[i])) {
+              return true;
+            }
+          }
+
           return false;
         }
+
         return walk(manifestList);
       })()`);
-      if (shown !== true) throw new Error("the error is cut short or missing");
+
+      if (shown !== true) {
+        throw new Error("the error is cut short or missing");
+      }
     }, { timeout: 5000, interval: 250, description: "the error in full" });
   } finally {
     await evalOn(app, "deletePopup", "root.pending = [], true");
