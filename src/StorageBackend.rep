@@ -45,6 +45,7 @@ class StorageBackend
     // Names
     SLOT(void publishName(QString label, QString cid))
     SLOT(void unpublishName(QString label))
+    SLOT(void downloadNames())
     // Fetch the manifest of a dataset cid, or of the dataset a name key points to.
     SLOT(void fetchManifestOrName(QString key, bool isPrivate))
 
@@ -108,6 +109,7 @@ class StorageBackend
     SIGNAL(namePublished(QString label, QString cid, QString nameKey))
     SIGNAL(namePublishFailed(QString label, QString cid, QString error))
     SIGNAL(nameUnpublished(QString label))
+    SIGNAL(namesUpdated(QVariantList names))
     SIGNAL(nameResolveStarted(QString nameKey))
     SIGNAL(nameResolved(QString nameKey, QString cid))
     SIGNAL(nameResolveFailed(QString nameKey, QString error))
