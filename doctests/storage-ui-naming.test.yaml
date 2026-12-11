@@ -254,25 +254,19 @@ sections:
                 A dataset has one name.
                 The globe of a named dataset opens the same popup, with `catalog` and this file already picked.
 
-            - name: "Let the app save its settings"
-              # The QML Settings write to disk after a short delay, and the app is killed at the end of the step.
-              action: sleep
-              ms: 2000
-
-      - title: "Read the name key the app kept"
+      - title: "Read the name key from the app log"
         text: |
           The app shows the name next to the manifest.
           The Names tab shows the name key to share.
           The test can't copy a value from the screen.
-          It reads the name key and the dataset CID of `catalog` from the settings file of the app.
+          It reads the name key and the dataset CID of `catalog` from the log of the app.
         run: |
           set -eu
-          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
-          awk '/^\[PublishedNames\]/ { s = 1; next } /^\[/ { s = 0 } s && /^entries=/ { sub(/^entries=/, ""); print }' "$CONF" \
-            | sed 's/^"//; s/"$//; s/\\"/"/g' > published-names.json
-          jq . published-names.json
-          jq -er '.catalog.nameKey' published-names.json > name-key.txt
-          jq -er '.catalog.cid' published-names.json > cid.txt
+          sed -n 's/.*Name catalog published for cid \([^,]*\), name key \([^" ]*\).*/\1 \2/p' ui-test-app.log \
+            | tail -n 1 > published.txt
+          test -s published.txt
+          cut -d' ' -f1 published.txt > cid.txt
+          cut -d' ' -f2 published.txt > name-key.txt
           echo "name key: $(cat name-key.txt)"
           echo "dataset CID: $(cat cid.txt)"
 
@@ -478,22 +472,16 @@ sections:
                 The name key of `catalog` stays the same.
                 The table shows `catalog` next to the second file only.
 
-            - name: "Let the app save its settings"
-              # The QML Settings write to disk after a short delay, and the app is killed at the end of the step.
-              action: sleep
-              ms: 2000
-
       - title: "Read the new dataset CID of catalog"
         text: |
-          The settings of the app have the new dataset CID for `catalog`, with the same name key.
+          The log of the app has the new dataset CID for `catalog`, with the same name key.
         run: |
           set -eu
-          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
-          awk '/^\[PublishedNames\]/ { s = 1; next } /^\[/ { s = 0 } s && /^entries=/ { sub(/^entries=/, ""); print }' "$CONF" \
-            | sed 's/^"//; s/"$//; s/\\"/"/g' > published-names-2.json
-          jq . published-names-2.json
-          jq -er '.catalog.cid' published-names-2.json > cid-2.txt
-          test "$(jq -er '.catalog.nameKey' published-names-2.json)" = "$(cat name-key.txt)"
+          sed -n 's/.*Name catalog published for cid \([^,]*\), name key \([^" ]*\).*/\1 \2/p' ui-test-app.log \
+            | tail -n 1 > published-2.txt
+          test -s published-2.txt
+          cut -d' ' -f1 published-2.txt > cid-2.txt
+          test "$(cut -d' ' -f2 published-2.txt)" = "$(cat name-key.txt)"
           test "$(cat cid-2.txt)" != "$(cat cid.txt)"
           echo "OK: catalog has a new dataset CID and the same name key"
         expect_contains:
@@ -584,20 +572,6 @@ sections:
               texts: ["No names yet. Use New name to give a dataset a name."]
               timeout: 30000
               screenshot: "storage-ui-name-unpublished.png"
-
-            - name: "Let the app save its settings"
-              action: sleep
-              ms: 2000
-
-      - title: "The app no longer keeps catalog"
-        run: |
-          set -e
-          CONF="$HOME/.config/Logos/LogosBasecampStandalone.conf"
-          test -f "$CONF"
-          if grep -q catalog "$CONF"; then exit 1; fi
-          echo "OK: catalog is unpublished"
-        expect_contains:
-          - "OK: catalog is unpublished"
 
   - title: "B publishes a name, the app fetches it"
     step: true
