@@ -2740,16 +2740,16 @@
         "nixpkgs-windows": "nixpkgs-windows_38"
       },
       "locked": {
-        "lastModified": 1796045714,
-        "narHash": "sha256-y7wBqMbqFf6j+V2vOGg/H+PbHeUxy8ybWpgLRwWamx0=",
-        "ref": "refs/tags/v0.6.0",
-        "rev": "e614fea314da7502c26bff765eb5a69e4c95e4a6",
-        "revCount": 1023,
+        "lastModified": 1796948498,
+        "narHash": "sha256-3R9OGoBvXMqDtAsH2ypyZGRBbmlVwlH2kJ7i1U1Uf7Y=",
+        "ref": "refs/tags/v0.6.1",
+        "rev": "4fb2fec27a456101844f5a5dc9e4c37eddcec385",
+        "revCount": 1030,
         "type": "git",
         "url": "https://github.com/logos-storage/logos-storage-nim"
       },
       "original": {
-        "ref": "refs/tags/v0.6.0",
+        "ref": "refs/tags/v0.6.1",
         "type": "git",
         "url": "https://github.com/logos-storage/logos-storage-nim"
       }
@@ -4637,16 +4637,16 @@
         "logos-storage": "logos-storage"
       },
       "locked": {
-        "lastModified": 1796073653,
-        "narHash": "sha256-MLC2uNO3DbMTiQsy6ISybBOc7iXQJOk+HdlnMs81DBA=",
+        "lastModified": 1796965364,
+        "narHash": "sha256-pTNVqlBdFRSnhsGtGczDeJirvVfpZSnOc8sU0iR1SCM=",
         "owner": "logos-co",
         "repo": "logos-storage-module",
-        "rev": "bded2b231ca5ad57ddb2dc68e0d085f078f3752b",
+        "rev": "d9977e0dd5f0bf3d4ab12dfd9a697245d9397a14",
         "type": "github"
       },
       "original": {
         "owner": "logos-co",
-        "ref": "refs/tags/v3.1.0",
+        "ref": "chore/release-3.1.2",
         "repo": "logos-storage-module",
         "type": "github"
       }
