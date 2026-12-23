@@ -78,6 +78,7 @@ LogosFrame {
     // A publish, a delete or a download in flight may get no event once the node stops.
     onRunningChanged: {
         if (!root.running) {
+            root.publishedNames = {}
             root.publishingLabels = {}
             root.deleting = {}
             root.isDownloading = false
