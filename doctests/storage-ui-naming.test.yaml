@@ -41,7 +41,7 @@ prerequisites:
 
     Verify: `nix flake --help >/dev/null 2>&1 && echo "Flakes enabled"`
   - "**`jq`** on your `PATH`. Verify: `jq --version`"
-  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`. Its settings are in the QSettings ini file `~/.config/Logos/LogosBasecampStandalone.conf`."
+  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`. Its settings are in `.logos-basecamp-dev/module_data/storage_ui_backend/<id>/settings.ini`."
 
 sections:
   - title: "Build the tools"
@@ -142,10 +142,16 @@ sections:
           echo "CAISIIjPB1uF9UUv+jHCf1X5khmcrpoCKlG0lsEINpwKkM9f" | base64 -d > /tmp/storage-ui-naming-data/key
           chmod 600 /tmp/storage-ui-naming-data/key
 
-          mkdir -p "$HOME/.config/Logos"
-          cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
+          # The published names are still in this file.
+          rm -f "$HOME/.config/Logos/LogosBasecampStandalone.conf"
+
+          backend="$PWD/.logos-basecamp-dev/module_data/storage_ui_backend"
+          rm -rf "$backend"
+          mkdir -p "$backend/doctest"
+          cat > "$backend/doctest/settings.ini" <<EOF
           [Storage]
           onboardingCompleted=true
+          downloadFolderPath=file://$HOME
           EOF
 
           base="$PWD/.logos-basecamp-dev/module_data/storage_module"
@@ -632,11 +638,7 @@ sections:
           rm -rf /tmp/storage-ui-naming-data-2
           mkdir -p /tmp/storage-ui-naming-data-2
           rm -f "$HOME/shared-by-b.txt"
-
-          cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
-          [Storage]
-          onboardingCompleted=true
-          EOF
+          rm -f "$HOME/.config/Logos/LogosBasecampStandalone.conf"
 
           base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           rm -rf "$base"

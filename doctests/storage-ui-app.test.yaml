@@ -26,7 +26,7 @@ prerequisites:
     ```
 
     Verify: `nix flake --help >/dev/null 2>&1 && echo "Flakes enabled"`
-  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`, so no display is required. The onboarding state is stored in the Linux QSettings ini file (`~/.config/Logos/LogosBasecampStandalone.conf`)."
+  - "**A Linux machine.** The app runs headless via `QT_QPA_PLATFORM=offscreen`, so no display is required. The onboarding state is stored in `.logos-basecamp-dev/module_data/storage_ui_backend/<id>/settings.ini`."
 
 sections:
   - title: "Build the qt-mcp test driver"
@@ -72,6 +72,7 @@ sections:
           rm -rf "$HOME/.logos_storage/data"
           rm -rf "$base"
           mkdir -p "$base/doctest"
+          rm -rf "$PWD/.logos-basecamp-dev/module_data/storage_ui_backend"
           rm -f "$HOME/storage-ui#upload.txt"
           echo "state reset"
 
@@ -446,10 +447,13 @@ sections:
 
           head -c 524288000 /dev/urandom > /tmp/storage-ui-cancel.bin
 
-          mkdir -p "$HOME/.config/Logos"
-          cat > "$HOME/.config/Logos/LogosBasecampStandalone.conf" <<'EOF'
+          backend="$PWD/.logos-basecamp-dev/module_data/storage_ui_backend"
+          rm -rf "$backend"
+          mkdir -p "$backend/doctest"
+          cat > "$backend/doctest/settings.ini" <<EOF
           [Storage]
           onboardingCompleted=true
+          downloadFolderPath=file://$HOME
           EOF
 
           base="$PWD/.logos-basecamp-dev/module_data/storage_module"

@@ -40,6 +40,9 @@ void StorageBackend::onContextReady() {
     setModuleVersion(m_logos->storage_module.moduleVersion());
     // The default data dir is in the module's folder: only the module knows it.
     setDefaultConfigJson(QString::fromUtf8(defaultConfig().toJson(QJsonDocument::Indented)));
+
+    const QDir folder(QString::fromStdString(instancePersistencePath()));
+    setSettingsLocation(QUrl::fromLocalFile(folder.filePath("settings.ini")));
 }
 
 LogosShutdown StorageBackend::aboutToUnload() { return LogosShutdown::Synchronous; }

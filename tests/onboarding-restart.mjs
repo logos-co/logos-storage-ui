@@ -1,6 +1,7 @@
 // The debug popup sends a returning user back through the onboarding: the node
 // stops, the wizard opens, and the config of the new onboarding applies on the
-// next start. Run with `nix run .#ui-tests`.
+// next start. The user comes from a version that kept the onboarding in the Qt
+// settings file: the app takes it over. Run with `nix run .#ui-tests`.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -16,17 +17,21 @@ if (!userDir) {
 // A HOME and a Qt config of its own: the real ~/.logos_storage and ~/.config stay as they are.
 process.env.HOME = join(userDir, "home");
 process.env.XDG_CONFIG_HOME = join(process.env.HOME, ".config");
-const settingsFile = join(process.env.XDG_CONFIG_HOME, "Logos", "LogosBasecampStandalone.conf");
+const oldSettingsFile = join(process.env.XDG_CONFIG_HOME, "Logos", "LogosBasecampStandalone.conf");
 
-// The host gives the module the first folder it finds under
-// module_data/storage_module: creating "test" fixes the path.
+// The host gives each module the first folder it finds under
+// module_data/<module>: creating "test" fixes the path.
 const moduleDir = join(userDir, "module_data", "storage_module", "test");
 const configFile = join(moduleDir, "config.json");
+const backendDir = join(userDir, "module_data", "storage_ui_backend", "test");
+const settingsFile = join(backendDir, "settings.ini");
 
 // A returning user: the onboarding is completed, and the config is one an
 // advanced onboarding wrote, with an interval of its own.
-mkdirSync(dirname(settingsFile), { recursive: true });
-writeFileSync(settingsFile, "[Storage]\nonboardingCompleted=true\n");
+const downloadFolder = `file://${join(userDir, "downloads")}`;
+mkdirSync(dirname(oldSettingsFile), { recursive: true });
+writeFileSync(oldSettingsFile, `[Storage]\ndownloadFolderPath=${downloadFolder}\nonboardingCompleted=true\n`);
+mkdirSync(backendDir, { recursive: true });
 mkdirSync(moduleDir, { recursive: true });
 writeFileSync(configFile, JSON.stringify({
   "config-version": 6,
@@ -116,6 +121,13 @@ async function untilSettings(app, line, what) {
 
 test("onboarding restart: the dashboard opens and the node runs", async (app) => {
   await until(app, "storageRoot", "d.backend.status === StorageBackend.Running", "the node running");
+  await until(app, "settingsButton", "visible", "the dashboard", 5000);
+});
+
+test("onboarding restart: the old settings are taken over", async (app) => {
+  await untilSettings(app, "onboardingCompleted=true", "the onboarding taken over");
+  await untilSettings(app, `downloadFolderPath=${downloadFolder}`, "the download folder taken over");
+  expectEqual(await evalOn(app, "storageRoot", "settings.downloadFolderPath"), downloadFolder, "downloadFolderPath");
 });
 
 test("onboarding restart: Restart onboarding stops the node and opens the wizard", async (app) => {

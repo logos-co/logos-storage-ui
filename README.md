@@ -146,24 +146,25 @@ If you prefer a technical approach, you can refer to our [doctest using automate
 
 ## Configuration
 
-After onboarding, settings are saved to a file whose location depends on the OS:
+Basecamp gives each module a persistence folder, `<session dir>/module_data/<module>/<id>/`. The `<id>` is generated once by Basecamp. The session dir depends on how you run the app:
 
-| OS      | Path                                             |
-|---------|--------------------------------------------------|
-| Linux   | `~/.config/Logos/LogosStandalone.conf`           |
-| macOS   | `~/Library/Preferences/com.logos.LogosStandalone.plist` |
+| App                | Session dir                                                    |
+|--------------------|----------------------------------------------------------------|
+| `nix run`          | `.logos-basecamp-dev`, in the folder where you run the command |
+| Basecamp on Linux  | `~/.local/share/Logos/LogosBasecamp`                           |
 
-If you are running this UI inside the Basecamp application, the location of the preferences files will be:
+Older preferences are imported into `settings.ini` from:
 
 | OS      | Path                                             |
 |---------|--------------------------------------------------|
 | Linux   | `~/.config/Logos/LogosBasecamp.conf`           |
 | macOS   | `~/Library/Preferences/com.logos.LogosBasecamp.plist` |
 
+The active configuration is stored in the persistence folder of the Storage Module, `<session dir>/module_data/storage_module/<id>/config.json`, next to the node data (`data/`) and its log (`storage.log`).
 
-The settings are saved to the preferences file to preserve the onboarding defaults, but the active configuration is stored in the Storage Module's folder, `<session dir>/module_data/storage_module/<id>/config.json`, next to the node data (`data/`) and its log (`storage.log`). With the standalone app on Linux, the session dir is `~/.local/share/Logos/LogosStandalone`. You can tweak the values there directly. Note that running the onboarding again will override any onboarding-related values.
+The onboarding preferences are saved in the persistence folder of the UI backend, `<session dir>/module_data/storage_ui_backend/<id>/settings.ini`.
 
-To restart the onboarding process, simply delete the preferences file and relaunch the application or use the debug panel (ctrl + d) to reset the onboarding state.
+To restart the onboarding process, use the debug panel (ctrl + d), or set `onboardingCompleted` to `false` in `settings.ini` and relaunch the application. The new onboarding replaces the active configuration.
 
 The debug panel also provides access to the module's configuration JSON for runtime configuration tweaks. See the module's [API reference](https://logos-co.github.io/logos-storage-module/latest/api_reference.html) for a list of configuration options. To apply changes, restart the Storage Module.
 

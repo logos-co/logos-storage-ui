@@ -7,10 +7,10 @@ import Logos.Controls
 import Logos.StorageBackend 1.0
 
 // Application flow overview:
-// On startup, the onboarding screen is shown by default.
-// If the storage replica is valid (logos.viewModuleReadyChanged) and onboarding
-// is already complete, the onboarding screen is immediately replaced by the
-// storageComponent.
+// On startup, an empty screen is shown until the storage replica is
+// valid (logos.viewModuleReadyChanged): the settings are in the backend's folder.
+// The storageComponent then opens if onboarding is already complete, the
+// onboarding screen if not.
 // Onboarding offers two choices, both ending on the download folder step,
 // which marks onboarding as complete and hands over to the storageComponent:
 //   1. Guided   : the node runs on the default configuration.
@@ -40,10 +40,18 @@ Item {
         // When the onboarding is completed, the storeComponent
         // replaces the stackView item immediatly and starts the node.
         function onViewModuleReadyChanged(moduleName, ready) {
-            if (moduleName !== d.mod || !ready)
+            const isStorageUi = moduleName === d.mod
+            if (!isStorageUi || !ready || !d.backend) {
                 return
-            if (settings.onboardingCompleted && d.backend) {
+            }
+
+            // Update the settings location to use the persistence folder
+            settings.location = d.backend.settingsLocation
+
+            if (settings.onboardingCompleted) {
                 stackView.replace(storageComponent, StackView.Immediate)
+            } else if (stackView.currentItem.objectName === "loadingScreen") {
+                stackView.replace(modeSelectorComponent, StackView.Immediate)
             }
         }
     }
@@ -77,6 +85,7 @@ Item {
         category: "Storage"
 
         property bool onboardingCompleted: false
+        property string downloadFolderPath: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString()
     }
 
     // Opaque themed backdrop so the bare (white) window is never visible behind
@@ -90,22 +99,13 @@ Item {
         id: stackView
         anchors.fill: parent
         initialItem: loadingComponent
-
-        Component.onCompleted: {
-            // Settings is loaded by now, so onboardingCompleted is reliable here
-            // (unlike during initialItem evaluation). A returning user stays on
-            // the neutral loading screen until the module is ready
-            // (see onViewModuleReadyChanged).
-            if (!settings.onboardingCompleted) {
-                replace(modeSelectorComponent, StackView.Immediate)
-            }
-        }
     }
 
     Component {
         id: loadingComponent
 
         Rectangle {
+            objectName: "loadingScreen"
             color: Theme.palette.background
         }
     }
@@ -147,6 +147,10 @@ Item {
 
         StorageView {
             backend: d.backend
+            downloadFolderPath: settings.downloadFolderPath
+            onFolderPathChanged: function(path) {
+                settings.downloadFolderPath = path
+            }
         }
     }
 
@@ -161,6 +165,7 @@ Item {
             }
 
             onNext: {
+                settings.downloadFolderPath = downloadFolder.toString()
                 settings.onboardingCompleted = true
                 stackView.replace(storageComponent, StackView.Immediate)
             }

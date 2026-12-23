@@ -9,23 +9,12 @@ import QtCore
 OnBoardingLayout {
     id: root
 
-    property url downloadFolder: {
-        const p = StandardPaths.standardLocations(
-                    StandardPaths.HomeLocation)[0].toString()
-        return p.startsWith("file://") ? p : "file://" + p
-    }
+    property url downloadFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
     readonly property string downloadFolderPath: downloadFolder.toString(
                                                      ).replace(/^file:\/{2,2}/,
                                                                "")
     signal back
     signal next
-
-    Settings {
-        id: settings
-        category: "Storage"
-
-        property string downloadFolderPath: root.downloadFolder.toString()
-    }
 
     OnBoardingProgress {
         Layout.fillWidth: true
@@ -132,10 +121,7 @@ OnBoardingLayout {
             text: "Continue"
             objectName: "downloadFolderContinue"
             variant: LogosButton.Variant.Primary
-            onClicked: {
-                settings.downloadFolderPath = root.downloadFolder.toString()
-                root.next()
-            }
+            onClicked: root.next()
         }
     }
 }
