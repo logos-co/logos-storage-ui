@@ -162,7 +162,7 @@ Older preferences are imported into `settings.ini` from:
 
 The active configuration is stored in the persistence folder of the Storage Module, `<session dir>/module_data/storage_module/<id>/config.json`, next to the node data (`data/`) and its log (`storage.log`).
 
-The onboarding preferences are saved in the persistence folder of the UI backend, `<session dir>/module_data/storage_ui_backend/<id>/settings.ini`.
+The onboarding preferences and the dates the manifests were added are saved in the persistence folder of the UI backend, `<session dir>/module_data/storage_ui_backend/<id>/settings.ini`.
 
 To restart the onboarding process, use the debug panel (ctrl + d), or set `onboardingCompleted` to `false` in `settings.ini` and relaunch the application. The new onboarding replaces the active configuration.
 

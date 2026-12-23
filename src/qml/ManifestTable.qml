@@ -304,6 +304,8 @@ LogosFrame {
     onRowsChanged: root.rebuildRows()
 
     Component.onCompleted: {
+        // Update the settings location to use the persistence folder
+        addedDatesStore.location = root.backend.settingsLocation
         root.loadAddedDates()
         root.rebuildRows()
     }

@@ -29,8 +29,9 @@ const settingsFile = join(backendDir, "settings.ini");
 // A returning user: the onboarding is completed, and the config is one an
 // advanced onboarding wrote, with an interval of its own.
 const downloadFolder = `file://${join(userDir, "downloads")}`;
+const addedDates = String.raw`entries="{\"zDvZRwzmOld\":\"2026-01-02T03:04:05.000Z\"}"`;
 mkdirSync(dirname(oldSettingsFile), { recursive: true });
-writeFileSync(oldSettingsFile, `[Storage]\ndownloadFolderPath=${downloadFolder}\nonboardingCompleted=true\n`);
+writeFileSync(oldSettingsFile, `[ManifestAddedDates]\n${addedDates}\n\n[Storage]\ndownloadFolderPath=${downloadFolder}\nonboardingCompleted=true\n`);
 mkdirSync(backendDir, { recursive: true });
 mkdirSync(moduleDir, { recursive: true });
 writeFileSync(configFile, JSON.stringify({
@@ -127,6 +128,7 @@ test("onboarding restart: the dashboard opens and the node runs", async (app) =>
 test("onboarding restart: the old settings are taken over", async (app) => {
   await untilSettings(app, "onboardingCompleted=true", "the onboarding taken over");
   await untilSettings(app, `downloadFolderPath=${downloadFolder}`, "the download folder taken over");
+  await untilSettings(app, addedDates, "the manifest dates taken over");
   expectEqual(await evalOn(app, "storageRoot", "settings.downloadFolderPath"), downloadFolder, "downloadFolderPath");
 });
 
