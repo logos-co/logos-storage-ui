@@ -142,9 +142,6 @@ sections:
           echo "CAISIIjPB1uF9UUv+jHCf1X5khmcrpoCKlG0lsEINpwKkM9f" | base64 -d > /tmp/storage-ui-naming-data/key
           chmod 600 /tmp/storage-ui-naming-data/key
 
-          # The published names are still in this file.
-          rm -f "$HOME/.config/Logos/LogosBasecampStandalone.conf"
-
           backend="$PWD/.logos-basecamp-dev/module_data/storage_ui_backend"
           rm -rf "$backend"
           mkdir -p "$backend/doctest"
@@ -638,7 +635,6 @@ sections:
           rm -rf /tmp/storage-ui-naming-data-2
           mkdir -p /tmp/storage-ui-naming-data-2
           rm -f "$HOME/shared-by-b.txt"
-          rm -f "$HOME/.config/Logos/LogosBasecampStandalone.conf"
 
           base="$PWD/.logos-basecamp-dev/module_data/storage_module"
           rm -rf "$base"
