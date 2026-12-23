@@ -87,6 +87,10 @@ class StorageBackend : public StorageBackendSimpleSource, public LogosModuleCont
     // Emit nameUnpublished on success.
     void unpublishName(QString label) override;
 
+    // List the names the node publishes
+    // Emit namesUpdated
+    void downloadNames() override;
+
     // The key is a name key or a dataset cid.
     // A dataset cid is fetched at once. A name key is resolved first:
     // emit nameResolveStarted, then nameResolved and manifestFetchStarted,

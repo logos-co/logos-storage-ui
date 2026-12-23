@@ -33,40 +33,19 @@ LogosFrame {
     readonly property int actionsColumnWidth: 40 * 4 + Theme.spacing.medium * 5
 
     // The names this node publishes, by label: { label: { cid, nameKey } }.
-    // The module can't list them, so the UI keeps them.
+    // Built from the node's name list.
     property var publishedNames: ({})
 
-    Settings {
-        id: publishedNamesStore
-        category: "PublishedNames"
-        property string entries: "{}"
-    }
-
-    function loadPublishedNames() {
-        try {
-            root.publishedNames = JSON.parse(publishedNamesStore.entries)
-        } catch (e) {
-            root.publishedNames = {}
-        }
-    }
-
-    function recordPublished(label, cid, nameKey) {
-        var n = Object.assign({}, root.publishedNames)
-        n[label] = {
-            "cid": cid,
-            "nameKey": nameKey
+    // names: [{ label, cid, nameKey }], as the node lists them.
+    function setPublishedNames(names) {
+        var n = {}
+        for (var i = 0; i < names.length; i++) {
+            n[names[i].label] = {
+                "cid": names[i].cid,
+                "nameKey": names[i].nameKey
+            }
         }
         root.publishedNames = n
-        publishedNamesStore.entries = JSON.stringify(n)
-    }
-
-    function forgetPublished(label) {
-        if (!root.publishedNames[label])
-            return
-        var n = Object.assign({}, root.publishedNames)
-        delete n[label]
-        root.publishedNames = n
-        publishedNamesStore.entries = JSON.stringify(n)
     }
 
     // Names whose publish runs in the node, with the dataset they go to: { label: cid }.
@@ -99,6 +78,7 @@ LogosFrame {
     // A publish, a delete or a download in flight may get no event once the node stops.
     onRunningChanged: {
         if (!root.running) {
+            root.publishedNames = {}
             root.publishingLabels = {}
             root.deleting = {}
             root.isDownloading = false
@@ -325,7 +305,6 @@ LogosFrame {
 
     Component.onCompleted: {
         root.loadAddedDates()
-        root.loadPublishedNames()
         root.rebuildRows()
     }
 
@@ -868,15 +847,14 @@ LogosFrame {
 
             function onNamePublished(label, cid, nameKey) {
                 root.setPublishingLabel(label, "")
-                root.recordPublished(label, cid, nameKey)
             }
 
             function onNamePublishFailed(label, cid, error) {
                 root.setPublishingLabel(label, "")
             }
 
-            function onNameUnpublished(label) {
-                root.forgetPublished(label)
+            function onNamesUpdated(names) {
+                root.setPublishedNames(names)
             }
 
             function onNameResolveStarted(nameKey) {

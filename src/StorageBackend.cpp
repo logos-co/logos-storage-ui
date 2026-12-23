@@ -318,6 +318,7 @@ void StorageBackend::init(QString configJson) {
                 QString nameKey = payload["nameKey"].toString();
                 debug("Name " + label + " published for cid " + cid + ", name key " + nameKey);
                 emit namePublished(label, cid, nameKey);
+                QMetaObject::invokeMethod(this, &StorageBackend::downloadNames, Qt::QueuedConnection);
             }
         })) {
         qWarning() << "StorageWidget: failed to subscribe to storageNamePublishDone events";
@@ -662,6 +663,21 @@ void StorageBackend::unpublishName(QString label) {
 
     debug("Name " + label + " unpublished.");
     emit nameUnpublished(label);
+    QMetaObject::invokeMethod(this, &StorageBackend::downloadNames, Qt::QueuedConnection);
+}
+
+void StorageBackend::downloadNames() {
+    qDebug() << "StorageBackend::downloadNames called";
+
+    LogosResult result = m_logos->storage_module.nameList();
+
+    // A refresh, not a user action, like downloadManifests.
+    if (!result.success) {
+        qWarning() << "StorageBackend::downloadNames Failed to list names:" << result.getError();
+        return;
+    }
+
+    emit namesUpdated(result.getList());
 }
 
 void StorageBackend::failPendingResolves(const QString& reason) {
@@ -875,6 +891,7 @@ void StorageBackend::fetchWidgetsData() {
     QMetaObject::invokeMethod(this, &StorageBackend::refreshNodeStatus, Qt::QueuedConnection);
     QMetaObject::invokeMethod(this, &StorageBackend::refreshSpace, Qt::QueuedConnection);
     QMetaObject::invokeMethod(this, &StorageBackend::downloadManifests, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, &StorageBackend::downloadNames, Qt::QueuedConnection);
 }
 
 QString StorageBackend::getUserConfig() {

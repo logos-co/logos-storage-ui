@@ -43,6 +43,7 @@ QtObject {
     signal namePublished(string label, string cid, string nameKey)
     signal namePublishFailed(string label, string cid, string error)
     signal nameUnpublished(string label)
+    signal namesUpdated(var names)
     signal nameResolveStarted(string nameKey)
     signal nameResolved(string nameKey, string cid)
     signal nameResolveFailed(string nameKey, string error)
@@ -74,12 +75,26 @@ QtObject {
         removeStarted(cid)
     }
     function deleteFile(filePath) {}
+    // The names the mock node publishes: [{ label, cid, nameKey }].
+    property var names: []
+
     function publishName(label, cid) {
         namePublishStarted(label, cid)
+        names = names.filter(n => n.label !== label).concat([{
+                                                                 "label": label,
+                                                                 "cid": cid,
+                                                                 "nameKey": "zMockNameKey" + label
+                                                             }])
         namePublished(label, cid, "zMockNameKey" + label)
+        downloadNames()
     }
     function unpublishName(label) {
+        names = names.filter(n => n.label !== label)
         nameUnpublished(label)
+        downloadNames()
+    }
+    function downloadNames() {
+        namesUpdated(names)
     }
     // In the mock, a name key is any key that starts with "zMockNameKey".
     function fetchManifestOrName(key, isPrivate) {
