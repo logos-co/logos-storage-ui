@@ -65,6 +65,7 @@ ScrollView {
 
     // Read-only values.
     property string vDataDir: ""
+    property string vLogFile: ""
     property bool vMixEnabled: false
     property string vConfigVersion: ""
 
@@ -195,6 +196,7 @@ ScrollView {
         }
 
         root.vDataDir = cfg["data-dir"] || ""
+        root.vLogFile = cfg["log-file"] || ""
         root.vMixEnabled = !!cfg["mix-enabled"]
         root.vConfigVersion = cfg["config-version"] !== undefined ? String(cfg["config-version"]) : "0"
 
@@ -576,6 +578,16 @@ ScrollView {
                     PathField {
                         objectName: "dataDirField"
                         text: root.vDataDir
+                    }
+                }
+
+                SettingRow {
+                    title: "Log file"
+                    description: "Where the node writes its logs."
+
+                    PathField {
+                        objectName: "logFileField"
+                        text: root.vLogFile
                     }
                 }
 

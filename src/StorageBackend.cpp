@@ -860,6 +860,8 @@ QJsonDocument StorageBackend::defaultConfig() {
     if (result.success) {
         const QJsonObject saved = QJsonDocument::fromJson(result.getString().toUtf8()).object();
         obj["data-dir"] = saved.value("data-dir");
+        // insert() adds no key when the module gives no log-file.
+        obj.insert("log-file", saved.value("log-file"));
     } else {
         // Without data-dir, the module puts the data in its folder on init.
         // The start reports the same error to the user.
