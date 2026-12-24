@@ -552,6 +552,13 @@ ScrollView {
                         readOnly: true
                         text: root.vDataDir
                     }
+
+                    LogosCopyButton {
+                        value: root.vDataDir
+                        size: 32
+                        iconSize: 16
+                        background: IconButtonBackground {}
+                    }
                 }
 
                 SettingRow {
@@ -560,9 +567,17 @@ ScrollView {
                     description: "Where the app saves its preferences."
 
                     SField {
+                        id: preferencesFileField
                         objectName: "preferencesFileField"
                         readOnly: true
                         text: root.backend ? root.backend.settingsLocation.toString().replace(/^file:\/\//, "") : ""
+                    }
+
+                    LogosCopyButton {
+                        value: preferencesFileField.text
+                        size: 32
+                        iconSize: 16
+                        background: IconButtonBackground {}
                     }
                 }
             }
