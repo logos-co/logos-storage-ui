@@ -308,6 +308,31 @@ ScrollView {
         background: SettingsFieldBackground {}
     }
 
+    // A read-only path: a click copies it.
+    component PathField: SField {
+        id: pathField
+
+        readOnly: true
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                pathField.textInput.selectAll()
+                pathField.textInput.copy()
+                pathField.textInput.deselect()
+                copiedTip.open()
+            }
+        }
+
+        LogosToolTip {
+            id: copiedTip
+            text: "Copied"
+            delay: 0
+            timeout: 1500
+        }
+    }
+
     // `value` flows in, `picked` flows out on a real click only. ComboBox writes
     // currentIndex itself when its model is set, which would kill a plain
     // binding, so the index is re-applied whenever the value changes.
@@ -547,16 +572,8 @@ ScrollView {
                     title: "Data directory"
                     description: "Where the node stores its data."
 
-                    LogosCopyButton {
-                        value: root.vDataDir
-                        size: 32
-                        iconSize: 16
-                        background: IconButtonBackground {}
-                    }
-
-                    SField {
+                    PathField {
                         objectName: "dataDirField"
-                        readOnly: true
                         text: root.vDataDir
                     }
                 }
@@ -566,17 +583,8 @@ ScrollView {
                     title: "Preferences file"
                     description: "Where the app saves its preferences."
 
-                    LogosCopyButton {
-                        value: preferencesFileField.text
-                        size: 32
-                        iconSize: 16
-                        background: IconButtonBackground {}
-                    }
-
-                    SField {
-                        id: preferencesFileField
+                    PathField {
                         objectName: "preferencesFileField"
-                        readOnly: true
                         text: root.backend ? root.backend.settingsLocation.toString().replace(/^file:\/\//, "") : ""
                     }
                 }
