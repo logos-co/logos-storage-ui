@@ -6,6 +6,7 @@ import Logos.Theme
 import Logos.Controls
 import Logos.Layouts
 import Logos.StorageBackend 1.0
+import "Utils.js" as Utils
 
 // qmllint disable unqualified
 // The node configuration, field by field: reads a config, edits it and writes it
@@ -26,8 +27,7 @@ ScrollView {
     signal folderPathChanged(string path)
     signal saved(bool restartNeeded)
 
-    readonly property string displayFolderPath: downloadFolderPath.replace(
-                                                    /^file:\/{2,2}/, "")
+    readonly property string displayFolderPath: Utils.displayPath(downloadFolderPath)
 
     // Config as last loaded or saved, so unknown keys survive a save.
     property var loaded: ({})
@@ -327,6 +327,7 @@ ScrollView {
 
         LogosToolTip {
             id: copiedTip
+            objectName: pathField.objectName + "CopiedTip"
             text: "Copied"
             delay: 0
             timeout: 1500
@@ -585,7 +586,7 @@ ScrollView {
 
                     PathField {
                         objectName: "preferencesFileField"
-                        text: root.backend ? root.backend.settingsLocation.toString().replace(/^file:\/\//, "") : ""
+                        text: root.backend ? Utils.displayPath(root.backend.settingsLocation) : ""
                     }
                 }
             }

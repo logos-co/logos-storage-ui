@@ -5,14 +5,13 @@ import QtQuick.Window
 import Logos.Theme
 import Logos.Controls
 import QtCore
+import "Utils.js" as Utils
 
 OnBoardingLayout {
     id: root
 
     property url downloadFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
-    readonly property string downloadFolderPath: downloadFolder.toString(
-                                                     ).replace(/^file:\/{2,2}/,
-                                                               "")
+    readonly property string downloadFolderPath: Utils.displayPath(downloadFolder)
     signal back
     signal next
 
