@@ -29,7 +29,8 @@ const settingsFile = join(backendDir, "settings.ini");
 // A returning user: the onboarding is completed, and the config is one an
 // advanced onboarding wrote, with an interval of its own.
 const downloadFolder = `file://${join(userDir, "downloads")}`;
-const addedDates = String.raw`entries="{\"zDvZRwzmOld\":\"2026-01-02T03:04:05.000Z\"}"`;
+// Qt puts quotes around the value only when it has a comma, so with two dates or more.
+const addedDates = String.raw`entries={\"zDvZRwzmOld\":\"2026-01-02T03:04:05.000Z\"}`;
 mkdirSync(dirname(oldSettingsFile), { recursive: true });
 writeFileSync(oldSettingsFile, `[ManifestAddedDates]\n${addedDates}\n\n[Storage]\ndownloadFolderPath=${downloadFolder}\nonboardingCompleted=true\n`);
 mkdirSync(backendDir, { recursive: true });

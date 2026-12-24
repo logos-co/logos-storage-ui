@@ -20,6 +20,7 @@ mkdirSync(process.env.HOME, { recursive: true });
 // The host gives the module the first folder it finds under
 // module_data/storage_module: creating "test" fixes the path.
 const moduleDir = join(userDir, "module_data", "storage_module", "test");
+const backendDir = join(userDir, "module_data", "storage_ui_backend", "test");
 const configFile = join(moduleDir, "config.json");
 const dataDir = join(userDir, "data");
 
@@ -41,6 +42,7 @@ const saved = {
   "nat-schedule-interval": "5m",
   "nat": "extip:203.0.113.7",
 };
+mkdirSync(backendDir, { recursive: true });
 mkdirSync(moduleDir, { recursive: true });
 writeFileSync(configFile, JSON.stringify(saved, null, 2));
 
@@ -112,6 +114,14 @@ test("settings reload: the popup opens on the config file", async (app) => {
   await clickOn(app, "objectName", "settingsButton");
   await until(app, "settingsForm", "loadedOnce", "the config in the form", 10000);
   await expectOn(app, "dataDirField", "text", dataDir);
+  await expectOn(app, "preferencesFileField", "text", join(backendDir, "settings.ini"));
+});
+
+test("settings reload: a click on a path shows that it is copied", async (app) => {
+  for (const field of ["dataDirField", "preferencesFileField"]) {
+    await clickOn(app, "objectName", field);
+    await until(app, `${field}CopiedTip`, "visible", `${field}: the Copied tooltip`, 5000);
+  }
 });
 
 test("settings reload: every value is shown back", async (app) => {
