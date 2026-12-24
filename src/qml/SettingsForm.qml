@@ -547,17 +547,17 @@ ScrollView {
                     title: "Data directory"
                     description: "Where the node stores its data."
 
-                    SField {
-                        objectName: "dataDirField"
-                        readOnly: true
-                        text: root.vDataDir
-                    }
-
                     LogosCopyButton {
                         value: root.vDataDir
                         size: 32
                         iconSize: 16
                         background: IconButtonBackground {}
+                    }
+
+                    SField {
+                        objectName: "dataDirField"
+                        readOnly: true
+                        text: root.vDataDir
                     }
                 }
 
@@ -566,18 +566,18 @@ ScrollView {
                     title: "Preferences file"
                     description: "Where the app saves its preferences."
 
-                    SField {
-                        id: preferencesFileField
-                        objectName: "preferencesFileField"
-                        readOnly: true
-                        text: root.backend ? root.backend.settingsLocation.toString().replace(/^file:\/\//, "") : ""
-                    }
-
                     LogosCopyButton {
                         value: preferencesFileField.text
                         size: 32
                         iconSize: 16
                         background: IconButtonBackground {}
+                    }
+
+                    SField {
+                        id: preferencesFileField
+                        objectName: "preferencesFileField"
+                        readOnly: true
+                        text: root.backend ? root.backend.settingsLocation.toString().replace(/^file:\/\//, "") : ""
                     }
                 }
             }
