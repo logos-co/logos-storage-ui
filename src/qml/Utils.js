@@ -14,7 +14,8 @@ function formatBytes(bytes) {
 
 // file:///home/me gives /home/me, and file:///C:/Users/me gives C:\Users\me.
 function displayPath(url) {
-    const path = url.toString().replace(/^file:\/\//, "")
+    // In a URL, # and % are encoded: c%23 is the folder c#.
+    const path = decodeURIComponent(url.toString().replace(/^file:\/\//, ""))
     const isWindowsPath = /^\/[A-Za-z]:/.test(path)
     return isWindowsPath ? path.slice(1).replace(/\//g, "\\") : path
 }

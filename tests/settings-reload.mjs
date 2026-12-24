@@ -20,7 +20,8 @@ mkdirSync(process.env.HOME, { recursive: true });
 // The host gives the module the first folder it finds under
 // module_data/storage_module: creating "test" fixes the path.
 const moduleDir = join(userDir, "module_data", "storage_module", "test");
-const backendDir = join(userDir, "module_data", "storage_ui_backend", "test");
+// A URL encodes # and %: the preferences path must show them as they are.
+const backendDir = join(userDir, "module_data", "storage_ui_backend", "test#1%");
 const configFile = join(moduleDir, "config.json");
 const dataDir = join(userDir, "data");
 
