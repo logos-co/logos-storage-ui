@@ -17,6 +17,9 @@ class StorageBackend
     PROP(QString uiVersion READONLY)
     PROP(QString moduleVersion READONLY)
 
+    // The settings file location in the backend's folder.
+    PROP(QUrl settingsLocation READONLY)
+
     // AutoNAT reachability reported by the node: "Reachable", "NotReachable"
     // or "Unknown" while AutoNAT has no verdict yet.
     PROP(QString natReachability READONLY)

@@ -6,6 +6,7 @@ import Logos.Theme
 import Logos.Controls
 import Logos.Layouts
 import Logos.StorageBackend 1.0
+import "Utils.js" as Utils
 
 // qmllint disable unqualified
 // The node configuration, field by field: reads a config, edits it and writes it
@@ -26,8 +27,7 @@ ScrollView {
     signal folderPathChanged(string path)
     signal saved(bool restartNeeded)
 
-    readonly property string displayFolderPath: downloadFolderPath.replace(
-                                                    /^file:\/{2,2}/, "")
+    readonly property string displayFolderPath: Utils.displayPath(downloadFolderPath)
 
     // Config as last loaded or saved, so unknown keys survive a save.
     property var loaded: ({})
@@ -308,6 +308,32 @@ ScrollView {
         background: SettingsFieldBackground {}
     }
 
+    // A read-only path: a click copies it.
+    component PathField: SField {
+        id: pathField
+
+        readOnly: true
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                pathField.textInput.selectAll()
+                pathField.textInput.copy()
+                pathField.textInput.deselect()
+                copiedTip.open()
+            }
+        }
+
+        LogosToolTip {
+            id: copiedTip
+            objectName: pathField.objectName + "CopiedTip"
+            text: "Copied"
+            delay: 0
+            timeout: 1500
+        }
+    }
+
     // `value` flows in, `picked` flows out on a real click only. ComboBox writes
     // currentIndex itself when its model is set, which would kill a plain
     // binding, so the index is re-applied whenever the value changes.
@@ -547,10 +573,20 @@ ScrollView {
                     title: "Data directory"
                     description: "Where the node stores its data."
 
-                    SField {
+                    PathField {
                         objectName: "dataDirField"
-                        readOnly: true
                         text: root.vDataDir
+                    }
+                }
+
+                SettingRow {
+                    visible: !root.onboarding
+                    title: "Preferences file"
+                    description: "Where the app saves its preferences."
+
+                    PathField {
+                        objectName: "preferencesFileField"
+                        text: root.backend ? Utils.displayPath(root.backend.settingsLocation) : ""
                     }
                 }
             }

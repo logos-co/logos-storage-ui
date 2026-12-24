@@ -5,27 +5,15 @@ import QtQuick.Window
 import Logos.Theme
 import Logos.Controls
 import QtCore
+import "Utils.js" as Utils
 
 OnBoardingLayout {
     id: root
 
-    property url downloadFolder: {
-        const p = StandardPaths.standardLocations(
-                    StandardPaths.HomeLocation)[0].toString()
-        return p.startsWith("file://") ? p : "file://" + p
-    }
-    readonly property string downloadFolderPath: downloadFolder.toString(
-                                                     ).replace(/^file:\/{2,2}/,
-                                                               "")
+    property url downloadFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
+    readonly property string downloadFolderPath: Utils.displayPath(downloadFolder)
     signal back
     signal next
-
-    Settings {
-        id: settings
-        category: "Storage"
-
-        property string downloadFolderPath: root.downloadFolder.toString()
-    }
 
     OnBoardingProgress {
         Layout.fillWidth: true
@@ -132,10 +120,7 @@ OnBoardingLayout {
             text: "Continue"
             objectName: "downloadFolderContinue"
             variant: LogosButton.Variant.Primary
-            onClicked: {
-                settings.downloadFolderPath = root.downloadFolder.toString()
-                root.next()
-            }
+            onClicked: root.next()
         }
     }
 }

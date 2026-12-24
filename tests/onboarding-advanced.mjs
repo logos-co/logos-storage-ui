@@ -17,13 +17,15 @@ if (!userDir) {
 process.env.HOME = join(userDir, "home");
 process.env.XDG_CONFIG_HOME = join(process.env.HOME, ".config");
 mkdirSync(process.env.HOME, { recursive: true });
-const settingsFile = join(process.env.XDG_CONFIG_HOME, "Logos", "LogosBasecampStandalone.conf");
 
-// The host gives the module the first folder it finds under
-// module_data/storage_module: creating "test" fixes the path.
+// The host gives each module the first folder it finds under
+// module_data/<module>: creating "test" fixes the path.
 const moduleDir = join(userDir, "module_data", "storage_module", "test");
 const configFile = join(moduleDir, "config.json");
 mkdirSync(moduleDir, { recursive: true });
+const backendDir = join(userDir, "module_data", "storage_ui_backend", "test");
+const settingsFile = join(backendDir, "settings.ini");
+mkdirSync(backendDir, { recursive: true });
 
 function expectEqual(actual, expected, what) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -108,8 +110,11 @@ test("onboarding advanced: finishing the onboarding opens the dashboard and star
   await until(app, "storageRoot", "d.backend.status === StorageBackend.Running", "the node running");
 });
 
-test("onboarding advanced: the onboarding is saved as completed", async (app) => {
+test("onboarding advanced: the onboarding is saved as completed, with the folder", async (app) => {
   await untilSettings(app, "onboardingCompleted=true", "the onboarding saved");
+  await until(app, "storageRoot", "settings.downloadFolderPath.startsWith('file:///')", "the download folder", 5000);
+  const folder = await evalOn(app, "storageRoot", "settings.downloadFolderPath");
+  await untilSettings(app, `downloadFolderPath=${folder}`, "the download folder saved");
 });
 
 test("onboarding advanced: the first start wrote what the form showed", async () => {

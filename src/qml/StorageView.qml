@@ -12,6 +12,9 @@ LogosStorageLayout {
     id: root
 
     property var backend: MockBackend
+    property string downloadFolderPath: ""
+
+    signal folderPathChanged(string path)
 
     readonly property bool running: backend && backend.status === StorageBackend.Running
 
@@ -33,15 +36,6 @@ LogosStorageLayout {
         topMode === "wide" ? 0.3 * (topContentWidth - 2 * Theme.spacing.medium)
         : topMode === "medium" ? (topContentWidth - Theme.spacing.medium) / 2
         : topContentWidth
-
-    Settings {
-        id: settings
-        category: "Storage"
-        property string downloadFolderPath: {
-            const p = StandardPaths.standardLocations(StandardPaths.HomeLocation)[0].toString()
-            return p.startsWith("file://") ? p : "file://" + p
-        }
-    }
 
     function isRunning() {
         return backend && backend.status === StorageBackend.Running
@@ -136,8 +130,10 @@ LogosStorageLayout {
                         backend: root.backend
                         reachability: health.reachability
                         blinkOn: health.blinkOn
-                        downloadFolderPath: settings.downloadFolderPath
-                        onFolderPathChanged: function(path) { settings.downloadFolderPath = path }
+                        downloadFolderPath: root.downloadFolderPath
+                        onFolderPathChanged: function(path) {
+                            root.folderPathChanged(path)
+                        }
                     }
 
                     PeersWidget {
@@ -157,7 +153,7 @@ LogosStorageLayout {
                     400, dashboardScroll.availableHeight - topGrid.height - Theme.spacing.medium)
                 backend: root.backend
                 running: root.running
-                downloadFolderPath: settings.downloadFolderPath
+                downloadFolderPath: root.downloadFolderPath
                 onDownloadRequested: downloadWidget.startLooking()
             }
         }
