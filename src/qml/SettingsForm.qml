@@ -553,6 +553,18 @@ ScrollView {
                         text: root.vDataDir
                     }
                 }
+
+                SettingRow {
+                    visible: !root.onboarding
+                    title: "Preferences file"
+                    description: "Where the app saves its preferences."
+
+                    SField {
+                        objectName: "preferencesFileField"
+                        readOnly: true
+                        text: root.backend ? root.backend.settingsLocation.toString().replace(/^file:\/\//, "") : ""
+                    }
+                }
             }
 
             Section {
