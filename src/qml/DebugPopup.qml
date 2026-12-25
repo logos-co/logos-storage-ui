@@ -15,6 +15,10 @@ LogosDialog {
     property var backend: MockBackend
     property bool running: false
 
+    // The whole debug info as indented JSON, shown in place of the rows.
+    property string json: ""
+    readonly property bool showJson: viewTabs.currentIndex === 1
+
     // One row per displayed field: kind is "text", "mono" or "tag", tone only
     // colours a tag, copyable adds the copy button.
     ListModel {
@@ -95,6 +99,7 @@ LogosDialog {
     }
 
     function setInfo(info) {
+        root.json = JSON.stringify(info, null, 2)
         rowsModel.clear()
 
         const nat = info.nat || {}
@@ -145,11 +150,48 @@ LogosDialog {
             Layout.fillWidth: true
             Layout.leftMargin: Theme.spacing.large
             Layout.rightMargin: Theme.spacing.large
-            text: root.running ? "What the node reports about itself."
-                               : "The node is stopped: these values are from its last run."
+            visible: !root.running
+            text: "The node is stopped: these values are from its last run."
             font.pixelSize: Theme.typography.secondaryText
             color: Theme.palette.textSecondary
             wrapMode: Text.WordWrap
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.spacing.large
+            Layout.rightMargin: Theme.spacing.large
+            Layout.topMargin: Theme.spacing.small
+            Layout.bottomMargin: Theme.spacing.medium
+            spacing: Theme.spacing.small
+
+            LogosTabBar {
+                id: viewTabs
+
+                LogosTabButton {
+                    objectName: "debugSummaryTab"
+                    text: "Summary"
+                }
+
+                LogosTabButton {
+                    objectName: "debugJsonTab"
+                    text: "JSON"
+                    enabled: root.json !== ""
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            LogosCopyButton {
+                objectName: "debugJsonCopyButton"
+                visible: root.showJson
+                value: root.json
+                size: 32
+                iconSize: 16
+                background: IconButtonBackground {}
+            }
         }
 
         ScrollView {
@@ -171,7 +213,8 @@ LogosDialog {
                     x: Theme.spacing.large
                     y: Theme.spacing.large
                     width: parent.width - 2 * Theme.spacing.large
-                    implicitHeight: Math.max(rows.implicitHeight + 2 * Theme.spacing.large, 80)
+                    implicitHeight: root.showJson ? jsonArea.implicitHeight
+                                                  : Math.max(rows.implicitHeight + 2 * Theme.spacing.large, 80)
                     color: Theme.palette.backgroundSecondary
                     border.color: Theme.palette.borderSecondary
                     border.width: 1
@@ -188,8 +231,22 @@ LogosDialog {
                         color: Theme.palette.textSecondary
                     }
 
+                    LogosTextArea {
+                        id: jsonArea
+                        objectName: "debugJsonArea"
+                        width: parent.width
+                        visible: root.showJson
+                        readOnly: true
+                        text: root.json
+                        font.family: Theme.typography.mono
+                        font.pixelSize: Theme.typography.secondaryText
+                        wrapMode: Text.WrapAnywhere
+                        background: Item {}
+                    }
+
                     ColumnLayout {
                         id: rows
+                        visible: !root.showJson
                         anchors.fill: parent
                         anchors.margins: Theme.spacing.large
                         spacing: Theme.spacing.tiny
