@@ -100,6 +100,11 @@ test("onboarding advanced: Continue opens the form on the defaults", async (app)
 
 test("onboarding advanced: Validate leads to the folder step", async (app) => {
   await evalOn(app, "natIntervalField", "text = '30s', true");
+  // The JSON opens on the edits of the form, and Validate saves it.
+  await evalOn(app, "onboardingJsonTab", "viewTabs.currentIndex = 1, true");
+  const cfg = JSON.parse(await evalOn(app, "onboardingJsonEditor", "text"));
+  const edited = JSON.stringify({ ...cfg, "listen-port": 8600 });
+  await evalOn(app, "onboardingJsonEditor", `load(${JSON.stringify(edited)}), true`);
   await clickText(app, "Validate");
   await until(app, "downloadFolderContinue", "visible", "the folder step", 5000);
 });
@@ -120,6 +125,7 @@ test("onboarding advanced: the onboarding is saved as completed, with the folder
 test("onboarding advanced: the first start wrote what the form showed", async () => {
   const cfg = JSON.parse(readFileSync(configFile, "utf8"));
   expectEqual(cfg["nat-schedule-interval"], "30s", "nat-schedule-interval");
+  expectEqual(cfg["listen-port"], 8600, "listen-port");
   expectEqual(cfg.network, "logos.test", "network");
   expectEqual(cfg["bootstrap-node"], undefined, "bootstrap-node");
   expectEqual(cfg["dht-mix-proxy"], undefined, "dht-mix-proxy");
