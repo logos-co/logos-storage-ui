@@ -66,7 +66,7 @@ jobs:
           mkdir -p "${{ runner.temp }}/doctest-work"
           tail -F "${{ runner.temp }}/doctest-work/ui-test-app.log" \
             > "${{ runner.temp }}/${{ matrix.spec }}.app.log" 2>&1 &
-          # Followed while the spec runs, because the spec deletes this folder.
+          # The spec deletes storage.log between two runs of the app: copy it as it is written.
           tail -F "${{ runner.temp }}/doctest-work/.logos-basecamp-dev/module_data/storage_module/doctest/storage.log" \
             > "${{ runner.temp }}/${{ matrix.spec }}.node.log" 2>&1 &
 
