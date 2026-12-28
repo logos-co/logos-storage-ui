@@ -66,6 +66,9 @@ jobs:
           mkdir -p "${{ runner.temp }}/doctest-work"
           tail -F "${{ runner.temp }}/doctest-work/ui-test-app.log" \
             > "${{ runner.temp }}/${{ matrix.spec }}.app.log" 2>&1 &
+          # The spec deletes storage.log between two runs of the app: copy it as it is written.
+          tail -F "${{ runner.temp }}/doctest-work/.logos-basecamp-dev/module_data/storage_module/doctest/storage.log" \
+            > "${{ runner.temp }}/${{ matrix.spec }}.node.log" 2>&1 &
 
           # --continue-on-fail so the run walks every step and the report is
           # complete. The job still fails (non-zero exit) if any step failed.
@@ -103,4 +106,12 @@ jobs:
         with:
           name: doctest-app-log-${{ matrix.spec }}
           path: ${{ runner.temp }}/${{ matrix.spec }}.app.log
+          if-no-files-found: warn
+
+      - name: Upload node log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: doctest-node-log-${{ matrix.spec }}
+          path: ${{ runner.temp }}/${{ matrix.spec }}.node.log
           if-no-files-found: warn
