@@ -107,10 +107,14 @@ test("settings json: the JSON opens on the config, with the edits of the form", 
   expectEqual(cfg["listen-port"], 8600, "listen-port");
 });
 
-test("settings json: a text that is not JSON can't be saved", async (app) => {
+test("settings json: a text that is not a JSON object can't be saved", async (app) => {
   const text = await evalOn(app, "settingsJsonEditor", "text");
-  await writeJson(app, '{ "listen-port": ');
-  await expectOn(app, "saveButton", "enabled", false);
+
+  for (const refused of ['{ "listen-port": ', "[]", "null", "123"]) {
+    await writeJson(app, refused);
+    await expectOn(app, "saveButton", "enabled", false);
+  }
+
   await writeJson(app, text);
   await expectOn(app, "saveButton", "enabled", true);
 });
@@ -137,6 +141,20 @@ test("settings json: leaving edited JSON asks for a confirmation", async (app) =
   await clickOn(app, "objectName", "settingsJsonTab");
   await until(app, "settingsJsonEditor", "visible", "the JSON", 5000);
   await expectOn(app, "settingsJsonEditor", "text", text);
+});
+
+test("settings json: a value of the wrong type can't be saved", async (app) => {
+  const text = await evalOn(app, "settingsJsonEditor", "text");
+  const cfg = JSON.parse(text);
+
+  for (const wrong of [{ "nat": true }, { "log-level": 3 }, { "listen-port": "8600" }, { "mix-enabled": "true" }]) {
+    await writeJson(app, JSON.stringify({ ...cfg, ...wrong }));
+    await expectOn(app, "saveButton", "enabled", false);
+  }
+
+  await writeJson(app, JSON.stringify({ ...cfg, "nat": "extip:1.2.3.4" }));
+  await expectOn(app, "saveButton", "enabled", true);
+  await writeJson(app, text);
 });
 
 test("settings json: the restart writes the saved JSON", async (app) => {
