@@ -13,6 +13,7 @@ QtObject {
     property url settingsLocation: ""
     property string defaultConfigJson: JSON.stringify({
                                                           "data-dir": "/home/user/.local/share/Logos/LogosStandalone/module_data/storage_module/0123456789ab/data",
+                                                          "log-file": "/home/user/.local/share/Logos/LogosStandalone/module_data/storage_module/0123456789ab/storage.log",
                                                           "listen-port": 8500,
                                                           "nat-schedule-interval": "60s",
                                                           "mix-enabled": true,
@@ -156,6 +157,7 @@ QtObject {
         return JSON.stringify({
                                   "config-version": 3,
                                   "data-dir": "/home/user/.local/share/Logos/LogosStandalone/module_data/storage_module/0123456789ab/data",
+                                  "log-file": "/home/user/.local/share/Logos/LogosStandalone/module_data/storage_module/0123456789ab/storage.log",
                                   "log-level": "info",
                                   "listen-port": 8500,
                                   "mix-enabled": true,

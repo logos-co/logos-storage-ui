@@ -24,6 +24,7 @@ const moduleDir = join(userDir, "module_data", "storage_module", "test");
 const backendDir = join(userDir, "module_data", "storage_ui_backend", "test#1%");
 const configFile = join(moduleDir, "config.json");
 const dataDir = join(userDir, "data");
+const logFile = join(userDir, "storage.log");
 
 const SPRS = [
   "spr:CiUIAhIhA-VlcoiRm02KyIzrcTP-ljFpzTljfBRRKTIvhMIwqBqWEgIDARpJCicAJQgCEiED5WVyiJGbTYrIjOtxM_6WMWnNOWN8FFEpMi-EwjCoGpYQs8n8wQYaCwoJBHTKubmRAnU6GgsKCQR0yrm5kQJ1OipHMEUCIQDwUNsfReB4ty7JFS5WVQ6n1fcko89qVAOfQEHixa03rgIgan2-uFNDT-r4s9TOkLe9YBkCbsRWYCHGGVJ25rLj0QE",
@@ -34,6 +35,7 @@ const SPRS = [
 const saved = {
   "config-version": 6,
   "data-dir": dataDir,
+  "log-file": logFile,
   "log-level": "trace",
   "listen-port": 8600,
   "network": "logos.dev",
@@ -115,11 +117,12 @@ test("settings reload: the popup opens on the config file", async (app) => {
   await clickOn(app, "objectName", "settingsButton");
   await until(app, "settingsForm", "loadedOnce", "the config in the form", 10000);
   await expectOn(app, "dataDirField", "text", dataDir);
+  await expectOn(app, "logFileField", "text", logFile);
   await expectOn(app, "preferencesFileField", "text", join(backendDir, "settings.ini"));
 });
 
 test("settings reload: a click on a path shows that it is copied", async (app) => {
-  for (const field of ["dataDirField", "preferencesFileField"]) {
+  for (const field of ["dataDirField", "logFileField", "preferencesFileField"]) {
     await clickOn(app, "objectName", field);
     await until(app, `${field}CopiedTip`, "visible", `${field}: the Copied tooltip`, 5000);
   }
