@@ -53,6 +53,7 @@ LogosFrame {
             && hasType(config["nat"], "string")
             && hasType(config["nat-schedule-interval"], "string")
             && hasType(config["network"], "string")
+            && hasType(config["config-version"], "number")
             && hasType(config["listen-port"], "number")
             && hasType(config["storage-quota"], "number")
             && hasType(config["mix-enabled"], "boolean")
