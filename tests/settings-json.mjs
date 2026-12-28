@@ -84,7 +84,7 @@ async function clickOn(app, property, value) {
 }
 
 async function writeJson(app, text) {
-  await evalOn(app, "settingsJsonEditor", `load(${JSON.stringify(text)}), true`);
+  await evalOn(app, "jsonEditor", `load(${JSON.stringify(text)}), true`);
 }
 
 test("settings json: the JSON opens on the config, with the edits of the form", async (app) => {
@@ -97,18 +97,18 @@ test("settings json: the JSON opens on the config, with the edits of the form", 
   await until(app, "settingsForm", "loadedOnce", "the config in the form", 10000);
   await evalOn(app, "listenPortField", "text = '8600', true");
   const height = await evalOn(app, "settingsPopup", "implicitHeight");
-  await clickOn(app, "objectName", "settingsJsonTab");
-  await until(app, "settingsJsonEditor", "visible", "the JSON", 5000);
+  await clickOn(app, "objectName", "configJsonTab");
+  await until(app, "jsonEditor", "visible", "the JSON", 5000);
   // The popup keeps its height from one tab to the other.
   await until(app, "settingsPopup", `implicitHeight === ${height}`, "the same height", 5000);
 
-  const cfg = JSON.parse(await evalOn(app, "settingsJsonEditor", "text"));
+  const cfg = JSON.parse(await evalOn(app, "jsonEditor", "text"));
   expectEqual(cfg["data-dir"], dataDir, "data-dir");
   expectEqual(cfg["listen-port"], 8600, "listen-port");
 });
 
 test("settings json: a text that is not a JSON object can't be saved", async (app) => {
-  const text = await evalOn(app, "settingsJsonEditor", "text");
+  const text = await evalOn(app, "jsonEditor", "text");
 
   for (const refused of ['{ "listen-port": ', "[]", "null", "123"]) {
     await writeJson(app, refused);
@@ -120,34 +120,35 @@ test("settings json: a text that is not a JSON object can't be saved", async (ap
 });
 
 test("settings json: leaving edited JSON asks for a confirmation", async (app) => {
-  const text = await evalOn(app, "settingsJsonEditor", "text");
+  const text = await evalOn(app, "jsonEditor", "text");
   const edited = text.replace("8600", "8700");
   await writeJson(app, edited);
 
-  await clickOn(app, "objectName", "settingsFormTab");
-  await until(app, "settingsDiscardPopup", "opened", "the confirmation", 5000);
-  await clickOn(app, "objectName", "settingsDiscardPopupCancelButton");
-  await until(app, "settingsDiscardPopup", "!visible", "the confirmation closed", 5000);
-  await expectOn(app, "settingsJsonEditor", "visible", true);
-  await expectOn(app, "settingsJsonEditor", "text", edited);
+  await clickOn(app, "objectName", "configFormTab");
+  await until(app, "discardPopup", "opened", "the confirmation", 5000);
+  await clickOn(app, "objectName", "discardPopupCancelButton");
+  await until(app, "discardPopup", "!visible", "the confirmation closed", 5000);
+  await expectOn(app, "jsonEditor", "visible", true);
+  await expectOn(app, "jsonEditor", "text", edited);
 
-  await clickOn(app, "objectName", "settingsFormTab");
-  await until(app, "settingsDiscardPopup", "opened", "the confirmation", 5000);
-  await clickOn(app, "objectName", "settingsDiscardPopupConfirmButton");
+  await clickOn(app, "objectName", "configFormTab");
+  await until(app, "discardPopup", "opened", "the confirmation", 5000);
+  await clickOn(app, "objectName", "discardPopupConfirmButton");
   await until(app, "settingsForm", "visible", "the form", 5000);
   await expectOn(app, "listenPortField", "text", "8600");
 
-  await until(app, "settingsDiscardPopup", "!visible", "the confirmation closed", 5000);
-  await clickOn(app, "objectName", "settingsJsonTab");
-  await until(app, "settingsJsonEditor", "visible", "the JSON", 5000);
-  await expectOn(app, "settingsJsonEditor", "text", text);
+  await until(app, "discardPopup", "!visible", "the confirmation closed", 5000);
+  await clickOn(app, "objectName", "configJsonTab");
+  await until(app, "jsonEditor", "visible", "the JSON", 5000);
+  await expectOn(app, "jsonEditor", "text", text);
 });
 
 test("settings json: a value of the wrong type can't be saved", async (app) => {
-  const text = await evalOn(app, "settingsJsonEditor", "text");
+  const text = await evalOn(app, "jsonEditor", "text");
   const cfg = JSON.parse(text);
 
-  for (const wrong of [{ "nat": true }, { "log-level": 3 }, { "listen-port": "8600" }, { "mix-enabled": "true" }]) {
+  for (const wrong of [{ "nat": true }, { "log-level": 3 }, { "listen-port": "8600" }, { "mix-enabled": "true" },
+                       { "config-version": "6" }]) {
     await writeJson(app, JSON.stringify({ ...cfg, ...wrong }));
     await expectOn(app, "saveButton", "enabled", false);
   }
@@ -158,7 +159,7 @@ test("settings json: a value of the wrong type can't be saved", async (app) => {
 });
 
 test("settings json: the restart writes the saved JSON", async (app) => {
-  const cfg = JSON.parse(await evalOn(app, "settingsJsonEditor", "text"));
+  const cfg = JSON.parse(await evalOn(app, "jsonEditor", "text"));
   // The form has no field for max-peers.
   await writeJson(app, JSON.stringify({ ...cfg, "max-peers": 100 }, null, 2));
   await evalOn(app, "saveButton", "clicked(), true");

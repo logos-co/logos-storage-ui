@@ -89,9 +89,9 @@ test("onboarding back: the app opens on the onboarding wizard", async (app) => {
 test("onboarding back: Validate is refused while the AutoNAT interval is invalid", async (app) => {
   await evalOn(app, "advancedCard", "cardSelected(), true");
   await clickText(app, "Continue");
-  await until(app, "configEditor", "loadedOnce", "the configuration form", 5000);
+  await until(app, "settingsForm", "loadedOnce", "the configuration form", 5000);
   await evalOn(app, "natIntervalField", "text = '5x', true");
-  await expectOn(app, "configEditor", "valid", false);
+  await expectOn(app, "settingsForm", "valid", false);
   await expectOn(app, "validateButton", "enabled", false);
 });
 
