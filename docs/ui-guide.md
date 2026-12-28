@@ -15,7 +15,8 @@ In this case, you should use the `Advanced` setup option. This will display a pr
 
 Both options then ask you where downloaded files should be saved. Clicking `Continue` opens the dashboard and starts the node. Once it is
 running, a small dot next to the node status reports the AutoNAT verdict: grey and labelled `Unknown` while it has no answer yet, green and
-`Reachable` if other peers can reach you, orange and `Not reachable` otherwise. If it turns orange, you will need to
+`Reachable` if other peers can reach you, orange and `Reachable via relay` if they reach you through another node, red and
+`Not reachable` otherwise. With a relay, you can still share files, but transfers are slower. If it stays on `Not reachable`, you will need to
 [troubleshoot](#troubleshooting) your connection. You can still use the app, but you will only be able to _download_ files from other nodes.
 
 
@@ -66,7 +67,7 @@ Ensure that no process is using port `9090`, or change the default port value in
 ### Node is unreachable
 
 **Symptom:**
-The node starts and connects to peers, but the status indicator turns orange.
+The node starts and connects to peers, but the status indicator stays red.
 
 **Cause:**
 AutoNAT could not open a connection back to your node: the TCP listen port is not reachable from the internet, usually because it is not

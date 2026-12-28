@@ -510,7 +510,13 @@ void StorageBackend::refreshNodeStatus() {
 
     QVariantMap info = result.getMap();
 
-    const QString reachability = info.value("nat").toMap().value("reachability").toString();
+    QString reachability = info.value("nat").toMap().value("reachability").toString();
+
+    // A /p2p-circuit address means that a relay server accepted the connection.
+    if (reachability == "NotReachable" && info.value("addrs").toStringList().join(' ').contains("/p2p-circuit")) {
+        reachability = "Relayed";
+    }
+
     setNatReachability(reachability.isEmpty() ? QStringLiteral("Unknown") : reachability);
 
     QVariantList nodes = info.value("table").toMap().value("nodes").toList();
