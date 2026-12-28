@@ -141,6 +141,7 @@ LogosStorageLayout {
                         Layout.preferredHeight: (thirdCol.height - thirdCol.spacing) * 2 / 3
                         backend: root.backend
                         running: root.running
+                        discovering: health.discovering
                     }
                 }
             }
