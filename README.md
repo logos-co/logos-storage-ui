@@ -166,7 +166,9 @@ The onboarding preferences and the dates the manifests were added are saved in t
 
 To restart the onboarding process, use the debug panel (ctrl + d), or set `onboardingCompleted` to `false` in `settings.ini` and relaunch the application. The new onboarding replaces the active configuration.
 
-The debug panel also provides access to the module's configuration JSON for runtime configuration tweaks. See the module's [API reference](https://logos-co.github.io/logos-storage-module/latest/api_reference.html) for a list of configuration options. To apply changes, restart the Storage Module.
+The debug panel also shows the debug info of the node, as a summary or as JSON.
+
+To change the configuration, use the settings, then restart the node. See the module's [API reference](https://logos-co.github.io/logos-storage-module/latest/api_reference.html) for a list of configuration options.
 
 
 ### Nix Organization
