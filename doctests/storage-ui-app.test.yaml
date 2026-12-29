@@ -463,7 +463,7 @@ sections:
           {
             "config-version": 6,
             "data-dir": "/tmp/storage-ui-cancel-data",
-            "log-level": "info;debug:libp2p,storage",
+            "log-level": "info;trace:libp2p,storage",
             "listen-port": 8500,
             "network": "logos.test",
             "mix-enabled": false
