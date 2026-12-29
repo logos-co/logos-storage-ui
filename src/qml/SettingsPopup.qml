@@ -5,7 +5,7 @@ import Logos.Theme
 import Logos.Controls
 
 // qmllint disable unqualified
-// Chrome around SettingsForm: title, close, and the save bar that stays put
+// Chrome around ConfigEditor: title, close, and the save bar that stays put
 // while the form scrolls.
 LogosDialog {
     id: root
@@ -28,7 +28,7 @@ LogosDialog {
     borderColor: Theme.palette.borderSecondary
     title: "Settings"
 
-    onOpened: form.load()
+    onOpened: configEditor.load()
 
     Connections {
         target: root.backend
@@ -52,12 +52,13 @@ LogosDialog {
             wrapMode: Text.WordWrap
         }
 
-        SettingsForm {
-            id: form
+        ConfigEditor {
+            id: configEditor
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.preferredHeight: 520
+            Layout.topMargin: Theme.spacing.small
+            viewHeight: 520
 
             backend: root.backend
             downloadFolderPath: root.downloadFolderPath
@@ -91,11 +92,11 @@ LogosDialog {
 
         LogosText {
             objectName: "unsavedNotice"
-            visible: form.dirty && !root.restartPending
-            text: form.restartRequired ? "Unsaved changes — the node must restart to apply them."
-                                       : "Unsaved changes"
+            visible: configEditor.formDirty && !root.restartPending
+            text: configEditor.formRestartRequired ? "Unsaved changes — the node must restart to apply them."
+                                                   : "Unsaved changes"
             font.pixelSize: Theme.typography.secondaryText
-            color: form.restartRequired ? Theme.palette.warning : Theme.palette.textSecondary
+            color: configEditor.formRestartRequired ? Theme.palette.warning : Theme.palette.textSecondary
             wrapMode: Text.WordWrap
         },
 
@@ -104,8 +105,8 @@ LogosDialog {
             objectName: "saveButton"
             text: "Save"
             variant: LogosButton.Variant.Primary
-            enabled: form.dirty && form.valid
-            onClicked: form.save()
+            enabled: configEditor.valid && (configEditor.showJson || configEditor.formDirty)
+            onClicked: configEditor.save()
         }
     ]
 }

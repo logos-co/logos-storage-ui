@@ -3,7 +3,7 @@ import QtQuick.Controls
 import Logos.Theme
 import Logos.Controls
 
-// Reusable JSON editor with live validation.
+// JSON editor of the node config, with live validation.
 // Usage:
 //   JsonEditor {
 //       id: editor
@@ -14,7 +14,7 @@ import Logos.Controls
 //   editor.load(backend.defaultConfigJson || "{}")
 //   // Read back:
 //   editor.text      // current text
-//   editor.isValid   // false when JSON.parse would throw
+//   editor.isValid   // false when the text is not a JSON object, or a key has the wrong type
 LogosFrame {
     id: root
 
@@ -35,11 +35,32 @@ LogosFrame {
 
     function validate() {
         try {
-            JSON.parse(jsonArea.text)
-            isValid = true
+            isValid = root.isConfig(JSON.parse(jsonArea.text))
         } catch (e) {
             isValid = false
         }
+    }
+
+    // Checks the keys that SettingsForm reads. A missing key is valid.
+    function isConfig(config) {
+        if (config === null || typeof config !== "object" || Array.isArray(config)) {
+            return false
+        }
+
+        return hasType(config["data-dir"], "string")
+            && hasType(config["log-file"], "string")
+            && hasType(config["log-level"], "string")
+            && hasType(config["nat"], "string")
+            && hasType(config["nat-schedule-interval"], "string")
+            && hasType(config["network"], "string")
+            && hasType(config["config-version"], "number")
+            && hasType(config["listen-port"], "number")
+            && hasType(config["storage-quota"], "number")
+            && hasType(config["mix-enabled"], "boolean")
+    }
+
+    function hasType(value, type) {
+        return value === undefined || typeof value === type
     }
 
     LogosScrollView {

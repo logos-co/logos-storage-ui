@@ -33,19 +33,21 @@ OnBoardingLayout {
         }
     }
 
-    SettingsForm {
-        id: form
-        objectName: "configEditor"
+    ConfigEditor {
+        id: configEditor
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.minimumHeight: 200
-        Layout.preferredHeight: 200
+        // The editor insets its content: line it up with the title and the buttons.
+        Layout.leftMargin: -Theme.spacing.large
+        Layout.rightMargin: -Theme.spacing.large
+        spacing: Theme.spacing.medium
+        viewHeight: 200
 
         backend: root.backend
         onboarding: true
 
-        Component.onCompleted: form.load()
+        Component.onCompleted: configEditor.load()
     }
 
     footer: LogosButtonRow {
@@ -62,9 +64,9 @@ OnBoardingLayout {
             radius: Theme.spacing.radiusLarge
             text: "Validate"
             variant: LogosButton.Variant.Primary
-            enabled: form.valid
+            enabled: configEditor.valid
             onClicked: {
-                form.save()
+                configEditor.save()
                 root.completed()
             }
         }

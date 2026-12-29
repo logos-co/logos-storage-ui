@@ -5,7 +5,7 @@ import Logos.Theme
 import Logos.Controls
 
 // qmllint disable unqualified
-// Ask the user to confirm an action on a file.
+// Ask the user to confirm an action, on a file or not.
 LogosDialog {
     id: root
 
@@ -33,6 +33,7 @@ LogosDialog {
 
         LogosText {
             Layout.fillWidth: true
+            visible: root.filename.length > 0
             text: root.filename
             textFormat: Text.PlainText
             font.pixelSize: Theme.typography.secondaryText
