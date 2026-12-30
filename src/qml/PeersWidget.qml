@@ -18,6 +18,8 @@ LogosFrame {
     property bool running: false
     property int peers: 0
     property int maxPeers: 20
+    // The node has just started and is still looking for peers.
+    property bool discovering: false
 
     onRunningChanged: {
         if (!running) root.peers = 0
@@ -80,7 +82,17 @@ LogosFrame {
             Layout.maximumWidth: parent.width
             Layout.bottomMargin: Theme.spacing.medium * 1.25
 
+            LogosSpinner {
+                visible: root.discovering
+                running: visible
+                ringColor: Theme.palette.textMuted
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: 20
+                Layout.preferredHeight: 20
+            }
+
             LogosIcon {
+                visible: !root.discovering
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: 20
                 Layout.preferredHeight: 20
@@ -92,8 +104,9 @@ LogosFrame {
             }
 
             LogosText {
-                text: root.peers > 0 ? "Detected peers are in good standing."
-                                     : "No active peer detected."
+                text: root.discovering ? "Discovering peers…"
+                                       : root.peers > 0 ? "Detected peers are in good standing."
+                                                        : "No active peer detected."
                 font.pixelSize: Theme.typography.secondaryText
                 color: Theme.palette.textMuted
                 font.family: Theme.typography.mono

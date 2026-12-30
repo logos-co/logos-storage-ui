@@ -6,7 +6,8 @@ QtObject {
 
     property var backend: MockBackend
     property bool blinkOn: true
-    readonly property int checkIntervalMs: 30000
+    readonly property bool discovering: root.discoveryTimer.running
+    readonly property int checkIntervalMs: root.discovering ? 5000 : 30000
 
     // AutoNAT verdict on the running node: "Reachable", "NotReachable" or
     // "Unknown" while it has no answer yet.
@@ -18,6 +19,22 @@ QtObject {
         repeat: true
         running: true
         onTriggered: root.blinkOn = !root.blinkOn
+    }
+
+    // The first minute of the node, or less when it finds more than 10 peers
+    property Timer discoveryTimer: Timer {
+        interval: 60000
+        running: root.checkTimer.running
+    }
+
+    property Connections peersConnection: Connections {
+        target: root.backend
+
+        function onPeersUpdated(peers) {
+            if (peers > 10) {
+                root.discoveryTimer.stop()
+            }
+        }
     }
 
     // Peers and reachability refresh while running
