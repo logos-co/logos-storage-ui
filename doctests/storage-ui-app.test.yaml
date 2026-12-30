@@ -125,7 +125,8 @@ sections:
                 The node started on the default configuration. The dot next to
                 the status reports what AutoNAT concluded: grey and `Unknown`
                 until it has an answer, green and `Reachable` if other peers can
-                reach you, orange and `Not reachable` otherwise.
+                reach you, orange and `Reachable via relay` if they reach you
+                through another node, red and `Not reachable` otherwise.
 
             - name: "Hand the file to the upload dialog"
               action: set_property

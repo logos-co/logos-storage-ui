@@ -10,6 +10,8 @@ LogosDrawer {
     property color stateColor: Theme.palette.textMuted
     property string stateLabel: "Unknown"
 
+    signal checkRequested()
+
     edge: Qt.RightEdge
     width: Math.min(420, parent ? parent.width : 420)
     height: parent ? parent.height : 0
@@ -75,6 +77,20 @@ LogosDrawer {
             Layout.rightMargin: Theme.spacing.large
         }
 
+        // TODO: it only reads the last result of the node. Start a new
+        // reachability test once the storage module exposes it.
+        LogosButton {
+            objectName: "checkReachabilityButton"
+            text: "Check now"
+            radius: Theme.spacing.radiusLarge
+            Layout.leftMargin: Theme.spacing.large
+            // A clicked button keeps the focus, and its orange border with it.
+            onClicked: {
+                focus = false
+                root.checkRequested()
+            }
+        }
+
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
@@ -91,8 +107,12 @@ LogosDrawer {
                     "body": "Others can connect to you directly. Transfers run at full speed, nothing to do."
                 }, {
                     "color": Theme.palette.warning,
-                    "label": "Not reachable",
+                    "label": "Reachable via relay",
                     "body": "Your router turns incoming connections away, so others reach you through a relay: another node that takes their connection and forwards it to you. You can still share everything, it is just slower. To get direct connections, enable automatic port forwarding in your router settings."
+                }, {
+                    "color": Theme.palette.error,
+                    "label": "Not reachable",
+                    "body": "Your router turns incoming connections away, and no relay has accepted your node yet. You can still download files."
                 }, {
                     "color": Theme.palette.textMuted,
                     "label": "Unknown",

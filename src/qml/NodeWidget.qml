@@ -38,8 +38,12 @@ LogosFrame {
             return Theme.palette.success
         }
 
-        if (root.reachability === "NotReachable") {
+        if (root.reachability === "Relayed") {
             return Theme.palette.warning
+        }
+
+        if (root.reachability === "NotReachable") {
+            return Theme.palette.error
         }
 
         return Theme.palette.textMuted
@@ -48,6 +52,10 @@ LogosFrame {
     readonly property string natLabel: {
         if (root.reachability === "Reachable") {
             return "Reachable"
+        }
+
+        if (root.reachability === "Relayed") {
+            return "Reachable via relay"
         }
 
         if (root.reachability === "NotReachable") {
@@ -290,6 +298,7 @@ LogosFrame {
             parent: Overlay.overlay
             stateColor: root.natColor
             stateLabel: root.natLabel
+            onCheckRequested: root.backend.refreshNodeStatus()
         }
 
         // Rectangle {

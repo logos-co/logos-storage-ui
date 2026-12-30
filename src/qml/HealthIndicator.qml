@@ -9,8 +9,8 @@ QtObject {
     readonly property bool discovering: root.discoveryTimer.running
     readonly property int checkIntervalMs: root.discovering ? 5000 : 30000
 
-    // AutoNAT verdict on the running node: "Reachable", "NotReachable" or
-    // "Unknown" while it has no answer yet.
+    // AutoNAT verdict on the running node: "Reachable", "Relayed",
+    // "NotReachable" or "Unknown" while it has no answer yet.
     readonly property string reachability: root.backend ? root.backend.natReachability : "Unknown"
 
     // 600 ms blink toggle
